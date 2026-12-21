@@ -383,19 +383,95 @@ function initStudio3D() {
   document.body.classList.add("in-3d-studio");
 
   if (studioHint) {
-    studioHint.textContent = "正在加载 3D 工作室资产…";
+    studioHint.textContent = "正在加载 3D 工作室资产… 0%";
   }
 
   let assetsLoadFinished = false;
+  let lastProgressPct = 0;
+  let slowWarningShown = false;
+
+  const ASSET_WEIGHTS = {
+    hdr: 394890,
+    desk: 489020,
+    mac: 1233220,
+    lamp: 404428,
+    screen: 1076873,
+  };
+  const TOTAL_ASSET_BYTES =
+    ASSET_WEIGHTS.hdr +
+    ASSET_WEIGHTS.desk +
+    ASSET_WEIGHTS.mac +
+    ASSET_WEIGHTS.lamp +
+    ASSET_WEIGHTS.screen;
+  const loadedBytesMap = {
+    hdr: 0,
+    desk: 0,
+    mac: 0,
+    lamp: 0,
+    screen: 0,
+  };
+
+  function updateLoadProgress(pct, force) {
+    const clamped = Math.max(force ? 0 : lastProgressPct, Math.min(100, Math.round(pct)));
+    lastProgressPct = clamped;
+    if (assetsLoadFinished || state.mode !== "studio" || !studioHint) return;
+    if (slowWarningShown) {
+      studioHint.textContent = `当前浏览器加载较慢（${clamped}%），可点右上角在 Safari 打开或直接点击下方按钮进入`;
+    } else {
+      studioHint.textContent = `正在加载 3D 工作室资产… ${clamped}%`;
+    }
+  }
+
+  function reportAssetBytes(key, loaded, total) {
+    const weight = ASSET_WEIGHTS[key] || 0;
+    if (!weight) return;
+    const ratio = total > 0 ? clamp(loaded / total, 0, 1) : 0;
+    loadedBytesMap[key] = ratio * weight;
+    const sum =
+      loadedBytesMap.hdr +
+      loadedBytesMap.desk +
+      loadedBytesMap.mac +
+      loadedBytesMap.lamp +
+      loadedBytesMap.screen;
+    updateLoadProgress((sum / TOTAL_ASSET_BYTES) * 99);
+  }
+
+  function markAssetDone(key) {
+    if (ASSET_WEIGHTS[key]) {
+      loadedBytesMap[key] = ASSET_WEIGHTS[key];
+      const sum =
+        loadedBytesMap.hdr +
+        loadedBytesMap.desk +
+        loadedBytesMap.mac +
+        loadedBytesMap.lamp +
+        loadedBytesMap.screen;
+      updateLoadProgress((sum / TOTAL_ASSET_BYTES) * 99);
+    }
+  }
+
+  const loadingManager = new THREE.LoadingManager();
+  loadingManager.onProgress = (_url, itemsLoaded, itemsTotal) => {
+    if (itemsTotal > 0) {
+      const mgrPct = (itemsLoaded / itemsTotal) * 99;
+      if (mgrPct > lastProgressPct) {
+        updateLoadProgress(mgrPct);
+      }
+    }
+  };
+  loadingManager.onError = (url) => {
+    console.warn("[studio3d] LoadingManager resource error:", url);
+  };
+
   const SLOW_LOAD_TIMEOUT_MS = 8000;
   const slowLoadTimer = window.setTimeout(() => {
     if (!assetsLoadFinished && state.mode === "studio" && studioHint) {
-      studioHint.textContent = "当前浏览器加载较慢，可点右上角在 Safari 打开或直接点击下方按钮进入";
+      slowWarningShown = true;
+      studioHint.textContent = `当前浏览器加载较慢（${lastProgressPct}%），可点右上角在 Safari 打开或直接点击下方按钮进入`;
     }
   }, SLOW_LOAD_TIMEOUT_MS);
 
-  /* ---------- Screen Cover Texture (Direct ./models/screen_cover.png + cover-mode UV) ---------- */
-  const texLoader = new THREE.TextureLoader();
+  /* ---------- Screen Cover Texture (Deferred to Stage 2 so hero GLBs load first!) ---------- */
+  const texLoader = new THREE.TextureLoader(loadingManager);
   let screenImgAspect = 1920 / 1200;
   function applyScreenCoverUV(tex) {
     if (!tex || !state.screenMesh) return;
@@ -417,76 +493,129 @@ function initStudio3D() {
     tex.needsUpdate = true;
   }
 
-  const screenTexture = texLoader.load(
-    "./models/screen_cover.png?v=2",
-    (loaded) => {
-      if (loaded.image && loaded.image.width && loaded.image.height) {
-        screenImgAspect = loaded.image.width / loaded.image.height;
-      }
-      applyScreenCoverUV(loaded);
-      console.log("[studio3d] Loaded ./models/screen_cover.png (" + screenImgAspect.toFixed(2) + ")");
-      if (state.screenMat) {
-        state.screenMat.needsUpdate = true;
-      }
-    },
-    undefined,
-    () => {
-      console.warn("[studio3d] ./models/screen_cover.png failed to load; using fallback CanvasTexture.");
-      const fallback = createMacScreenCanvas();
-      fallback.redraw({});
-      const fbTex = new THREE.CanvasTexture(fallback.canvas);
-      fbTex.flipY = true;
-      fbTex.colorSpace = THREE.SRGBColorSpace;
-      if (state.screenMat) {
-        state.screenMat.map = fbTex;
-        state.screenMat.needsUpdate = true;
-      }
-    }
-  );
+  let screenTexture = new THREE.Texture();
   screenTexture.flipY = true; // Matches macbook.glb screen mesh UV orientation (right-side up!)
   screenTexture.colorSpace = THREE.SRGBColorSpace;
   screenTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   screenTexture.wrapS = THREE.ClampToEdgeWrapping;
   screenTexture.wrapT = THREE.ClampToEdgeWrapping;
 
-  /* ---------- 1. Load HDRI Environment (./models/studio.hdr) ---------- */
+  let screenLoadStarted = false;
+  function startScreenTextureLoad() {
+    if (screenLoadStarted) return;
+    screenLoadStarted = true;
+    const loadedTex = texLoader.load(
+      "./models/screen_cover.png?v=2",
+      (loaded) => {
+        markAssetDone("screen");
+        if (loaded.image && loaded.image.width && loaded.image.height) {
+          screenImgAspect = loaded.image.width / loaded.image.height;
+        }
+        loaded.flipY = true;
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        loaded.wrapS = THREE.ClampToEdgeWrapping;
+        loaded.wrapT = THREE.ClampToEdgeWrapping;
+        screenTexture = loaded;
+        if (state.screenMat) {
+          state.screenMat.map = loaded;
+          state.screenMat.needsUpdate = true;
+        }
+        applyScreenCoverUV(loaded);
+        console.log("[studio3d] Loaded ./models/screen_cover.png (" + screenImgAspect.toFixed(2) + ")");
+      },
+      (evt) => {
+        if (evt && evt.lengthComputable) {
+          reportAssetBytes("screen", evt.loaded, evt.total);
+        }
+      },
+      () => {
+        markAssetDone("screen");
+        console.warn("[studio3d] ./models/screen_cover.png failed to load; using fallback CanvasTexture.");
+        const fallback = createMacScreenCanvas();
+        fallback.redraw({});
+        const fbTex = new THREE.CanvasTexture(fallback.canvas);
+        fbTex.flipY = true;
+        fbTex.colorSpace = THREE.SRGBColorSpace;
+        screenTexture = fbTex;
+        if (state.screenMat) {
+          state.screenMat.map = fbTex;
+          state.screenMat.needsUpdate = true;
+        }
+      }
+    );
+    loadedTex.flipY = true;
+    loadedTex.colorSpace = THREE.SRGBColorSpace;
+    loadedTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    loadedTex.wrapS = THREE.ClampToEdgeWrapping;
+    loadedTex.wrapT = THREE.ClampToEdgeWrapping;
+    screenTexture = loadedTex;
+    if (state.screenMat) {
+      state.screenMat.map = loadedTex;
+      state.screenMat.needsUpdate = true;
+    }
+  }
+
+  /* ---------- 1. Load HDRI Environment (./models/studio.hdr) & Staged Asset Priority ---------- */
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
-  const rgbeLoader = new RGBELoader();
-  const gltfLoader = new GLTFLoader();
+  const rgbeLoader = new RGBELoader(loadingManager);
+  const gltfLoader = new GLTFLoader(loadingManager);
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
   const hdrPromise = new Promise((resolve) => {
     rgbeLoader.load(
       "./models/studio.hdr?v=opt1",
       (hdrTex) => {
+        markAssetDone("hdr");
         const envMap = pmrem.fromEquirectangular(hdrTex).texture;
         scene.environment = envMap;
         hdrTex.dispose();
         pmrem.dispose();
         resolve(true);
       },
-      undefined,
+      (evt) => {
+        if (evt && evt.lengthComputable) {
+          reportAssetBytes("hdr", evt.loaded, evt.total);
+        }
+      },
       (err) => {
+        markAssetDone("hdr");
         console.warn("[studio3d] Failed to load studio.hdr:", err);
         resolve(false);
       }
     );
   });
 
-  const loadGLB = (url) =>
+  const loadGLB = (url, weightKey) =>
     new Promise((resolve, reject) => {
-      gltfLoader.load(url, resolve, undefined, reject);
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          markAssetDone(weightKey);
+          resolve(gltf);
+        },
+        (evt) => {
+          if (evt && evt.lengthComputable) {
+            reportAssetBytes(weightKey, evt.loaded, evt.total);
+          }
+        },
+        reject
+      );
     });
 
-  /* ---------- 2. Load & Precisely Assemble 3 GLB Models ---------- */
-  Promise.all([
-    hdrPromise,
-    loadGLB("./models/computer_desk.glb?v=opt1"),
-    loadGLB("./models/macbook.glb?v=opt1"),
-    loadGLB("./models/lamp.glb?v=opt1"),
-  ])
+  /* ---------- 2. Staged Loading Order: Stage 1 (HDR + Desk + MacBook) -> Stage 2 (Lamp + Screen Cover) ---------- */
+  const deskPromise = loadGLB("./models/computer_desk.glb?v=opt1", "desk");
+  const macPromise = loadGLB("./models/macbook.glb?v=opt2", "mac");
+
+  // Trigger secondary assets (lamp + screen cover) as soon as HDR lands so mobile bandwidth isn't choked at t=0
+  const lampPromise = hdrPromise.then(() => {
+    startScreenTextureLoad();
+    return loadGLB("./models/lamp.glb?v=opt1", "lamp");
+  });
+
+  Promise.all([hdrPromise, deskPromise, macPromise, lampPromise])
     .then(([, deskGltf, macGltf, lampGltf]) => {
       // --- A. Desk Anchor (computer_desk.glb) ---
       const deskRoot = deskGltf.scene;
@@ -817,6 +946,7 @@ function initStudio3D() {
       state.ready = true;
       state.fadeInDone = false;
       state.animStartTime = 0; // Anchored cleanly to first post-prewarm RAF `now` timestamp!
+      updateLoadProgress(100);
       assetsLoadFinished = true;
       window.clearTimeout(slowLoadTimer);
       if (studioHint) {
