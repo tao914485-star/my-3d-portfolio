@@ -14,7 +14,7 @@
     "pdfResume": "assets/李涛-作品集.pdf"
   },
   "summary": {
-    "totalWorks": 680,
+    "totalWorks": 679,
     "pdfSlicedCount": 134,
     "yearsExperience": 10,
     "years": {
@@ -26,22 +26,22 @@
       "2023": 17,
       "2024": 58,
       "2025": 199,
-      "2026": 332
+      "2026": 331
     },
     "eras": {
-      "2021.6-至今": 606,
+      "2021.6-至今": 605,
       "2017.3-2021.6": 61,
       "2016.6-2017.3": 13
     },
     "categories": {
-      "anniversary": 15,
+      "anniversary": 14,
       "poster": 118,
       "report": 300,
       "patch": 180,
       "brand_case": 67
     },
     "industries": {
-      "主号与大促专场": 357,
+      "主号与大促专场": 356,
       "美妆个护": 69,
       "运动户外": 15,
       "轻奢珠宝": 29,
@@ -182,32 +182,6 @@
       "origW": 2800,
       "origH": 3733,
       "origRatio": 1.333,
-      "isLong": false
-    },
-    {
-      "source": "folder",
-      "category": "anniversary",
-      "categoryLabel": "六周年全案",
-      "year": "2026",
-      "date": "2026",
-      "era": "2021.6-至今",
-      "eraLabel": "2021.6—至今 · 交个朋友资深设计师",
-      "channel": "六周年庆典",
-      "brand": "AIGC商业视觉",
-      "industry": "主号与大促专场",
-      "title": "周年庆商业零售AIGC先锋视觉海报",
-      "featured": true,
-      "featuredRank": 14,
-      "id": "f016_46152c8f8d",
-      "thumb": "assets/thumbs/f016_46152c8f8d.webp",
-      "hd": "assets/hd/f016_46152c8f8d.webp",
-      "thumbW": 540,
-      "thumbH": 960,
-      "hdW": 1238,
-      "hdH": 2200,
-      "origW": 1242,
-      "origH": 2208,
-      "origRatio": 1.778,
       "isLong": false
     },
     {
