@@ -237,7 +237,6 @@ function initStudio3D() {
   const isMobile =
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
     (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
-  const isWeChat = /MicroMessenger/i.test(navigator.userAgent || "");
 
   function enterWebsiteImmediately() {
     overlay.hidden = true;
@@ -247,12 +246,12 @@ function initStudio3D() {
     window.scrollTo(0, 0);
   }
 
-  // Renderer: ACESFilmic tone mapping, crisp Retina DPR, NO harsh real-time shadows
+  // Renderer: ACESFilmic tone mapping, crisp Retina DPR, antialias enabled everywhere
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !isWeChat,
+      antialias: true,
       alpha: false,
       powerPreference: isMobile ? "default" : "high-performance",
     });
@@ -319,21 +318,21 @@ function initStudio3D() {
   controls.minPolarAngle = 0.12;
   controls.enabled = false; // Unlocked after opening animation completes
 
-  // Subtle base studio fill & cool rim (start at 0 so the entire studio fades gracefully out of darkness!)
+  // Subtle base studio fill & neutral rim (start at 0 so the entire studio fades gracefully out of darkness!)
   const AMBIENT_TARGET = 0.22;
-  const RIM_TARGET = 0.65;
-  const FILL_TARGET = 0.30;
-  const ENV_TARGET = 0.48;
-  const LAMP_TARGET = 2.6;
+  const RIM_TARGET = 0.50;
+  const FILL_TARGET = 0.24;
+  const ENV_TARGET = 0.42;
+  const LAMP_TARGET = 2.2;
 
-  const ambientLight = new THREE.AmbientLight(0x8fa2c4, 0.0);
+  const ambientLight = new THREE.AmbientLight(0xb8c2d0, 0.0);
   scene.add(ambientLight);
 
-  const rimLight = new THREE.DirectionalLight(0x9ab8ff, 0.0);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.0);
   rimLight.position.set(2.4, 2.2, -2.0);
   scene.add(rimLight);
 
-  const frontFill = new THREE.DirectionalLight(0xdbe6ff, 0.0);
+  const frontFill = new THREE.DirectionalLight(0xffffff, 0.0);
   frontFill.position.set(0.6, 1.8, 2.4);
   scene.add(frontFill);
   scene.environmentIntensity = 0.0;
@@ -781,11 +780,19 @@ function initStudio3D() {
         console.warn("[studio3d] Could not detect screen mesh in macbook.glb");
       }
 
-      // Enable castShadow & receiveShadow on MacBook chassis/lid (skip unlit screen plane)
+      // Enable castShadow & receiveShadow on MacBook chassis/lid & tame metallic edge glare
       macRoot.traverse((child) => {
         if (child.isMesh && child !== detectedScreenMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
+          if (child.material && child.material.isMeshStandardMaterial) {
+            const mm = child.material.clone();
+            mm.envMapIntensity = 0.9;
+            if (mm.metalness >= 0.45 && mm.roughness < 0.34) {
+              mm.roughness = Math.max(mm.roughness, 0.32);
+            }
+            child.material = mm;
+          }
         }
       });
 
@@ -919,8 +926,8 @@ function initStudio3D() {
       const bulbToTargetDir = new THREE.Vector3().subVectors(lampTargetPos, bulbWorldPos).normalize();
       const spotOrigin = bulbWorldPos.clone().addScaledVector(bulbToTargetDir, 0.032);
 
-      // Physically tuned warm SpotLight (penumbra 0.88, decay 2, balanced cone, soft shadow casting)
-      const lampSpot = new THREE.SpotLight(0xffd9a8, 0.0, 6.5, Math.PI / 3.6, 0.88, 2);
+      // Physically tuned neutral-warm SpotLight (penumbra 0.88, decay 2, clean #fff8ee, soft shadow casting)
+      const lampSpot = new THREE.SpotLight(0xfff8ee, 0.0, 6.5, Math.PI / 3.6, 0.88, 2);
       lampSpot.position.copy(spotOrigin);
       lampSpot.target.position.copy(lampTargetPos);
       lampSpot.castShadow = true;
@@ -944,12 +951,12 @@ function initStudio3D() {
         let horizOff = -0.24;
 
         if (aspect < 1.0) {
-          // Mobile portrait: widen FOV (54°) & pull back so MacBook + lamp both fit cleanly centered!
-          fov = 54;
-          distScale = clamp(1.58 * (0.72 / Math.max(0.36, aspect)), 1.65, 2.55);
-          elev = 0.34;
-          targetXOff = -0.15;
-          horizOff = -0.14;
+          // Mobile portrait: widen FOV (56°), center target & pull back further so MacBook + lamp never clip on right!
+          fov = 56;
+          distScale = clamp(1.75 * (0.74 / Math.max(0.36, aspect)), 1.85, 2.85);
+          elev = 0.32;
+          targetXOff = -0.06;
+          horizOff = -0.10;
         } else if (aspect < 1.5) {
           // Narrow desktop / tablet landscape
           fov = 42;
