@@ -234,20 +234,59 @@ function initStudio3D() {
 
   if (!overlay || !canvas) return;
 
+  const isMobile =
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+    (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+  const isWeChat = /MicroMessenger/i.test(navigator.userAgent || "");
+
+  function enterWebsiteImmediately() {
+    overlay.hidden = true;
+    overlay.classList.remove("is-entering", "is-exiting", "is-exiting-prep");
+    document.body.classList.remove("in-3d-studio", "is-portfolio-revealing");
+    clearPortalInlineStyles();
+    window.scrollTo(0, 0);
+  }
+
   // Renderer: ACESFilmic tone mapping, crisp Retina DPR, NO harsh real-time shadows
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: "high-performance",
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isWeChat,
+      alpha: false,
+      powerPreference: isMobile ? "default" : "high-performance",
+    });
+  } catch (err) {
+    console.error("[studio3d] Failed to initialize WebGLRenderer:", err);
+    document.body.classList.add("in-3d-studio");
+    if (studioHint) {
+      studioHint.textContent = "当前浏览器加载较慢，可点右上角在 Safari 打开或直接点击下方按钮进入";
+    }
+    if (enterBtn) enterBtn.addEventListener("click", enterWebsiteImmediately);
+    overlay.addEventListener("dblclick", (e) => {
+      if (e.target.closest("#studioReplayBtn")) return;
+      enterWebsiteImmediately();
+    });
+    return;
+  }
   const getMaxDpr = () => {
-    const isMobile =
+    const mobile =
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
       (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
-    return isMobile ? 1.5 : 2;
+    return mobile ? 1.5 : 2;
   };
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getMaxDpr()));
+  canvas.addEventListener(
+    "webglcontextlost",
+    (e) => {
+      e.preventDefault();
+      console.warn("[studio3d] WebGL context lost.");
+      if (studioHint) {
+        studioHint.textContent = "当前浏览器加载较慢，可点右上角在 Safari 打开或直接点击下方按钮进入";
+      }
+    },
+    false
+  );
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -346,6 +385,14 @@ function initStudio3D() {
   if (studioHint) {
     studioHint.textContent = "正在加载 3D 工作室资产…";
   }
+
+  let assetsLoadFinished = false;
+  const SLOW_LOAD_TIMEOUT_MS = 8000;
+  const slowLoadTimer = window.setTimeout(() => {
+    if (!assetsLoadFinished && state.mode === "studio" && studioHint) {
+      studioHint.textContent = "当前浏览器加载较慢，可点右上角在 Safari 打开或直接点击下方按钮进入";
+    }
+  }, SLOW_LOAD_TIMEOUT_MS);
 
   /* ---------- Screen Cover Texture (Direct ./models/screen_cover.png + cover-mode UV) ---------- */
   const texLoader = new THREE.TextureLoader();
@@ -770,14 +817,18 @@ function initStudio3D() {
       state.ready = true;
       state.fadeInDone = false;
       state.animStartTime = 0; // Anchored cleanly to first post-prewarm RAF `now` timestamp!
+      assetsLoadFinished = true;
+      window.clearTimeout(slowLoadTimer);
       if (studioHint) {
         studioHint.textContent = "360° 拖拽自由旋转 · 滚轮自由缩放 · 双击画面进入作品集";
       }
     })
     .catch((err) => {
       console.error("[studio3d] Failed to load 3D studio assets:", err);
+      assetsLoadFinished = true;
+      window.clearTimeout(slowLoadTimer);
       if (studioHint) {
-        studioHint.textContent = "3D 模型加载失败，可点击右侧按钮直接进入作品集";
+        studioHint.textContent = "当前浏览器加载较慢，可点右上角在 Safari 打开或直接点击下方按钮进入";
       }
       controls.enabled = true;
     });
@@ -877,7 +928,16 @@ function initStudio3D() {
 
   /* ---------- Double-Click Synchronized RAF Portal Enter & Exit ---------- */
   function triggerEnterWebsite() {
-    if (!state.ready || state.mode !== "studio") return;
+    if (state.mode !== "studio") return;
+    if (!state.ready) {
+      assetsLoadFinished = true;
+      window.clearTimeout(slowLoadTimer);
+      state.mode = "website";
+      state.introCompleted = true;
+      controls.enabled = false;
+      enterWebsiteImmediately();
+      return;
+    }
     // Immediately disable OrbitControls & stop damping momentum
     controls.enabled = false;
     window.scrollTo(0, 0);
@@ -931,6 +991,13 @@ function initStudio3D() {
 
   function triggerExitToStudio() {
     if (state.mode !== "website") return;
+    if (!state.ready) {
+      state.mode = "studio";
+      overlay.hidden = false;
+      overlay.style.opacity = "1";
+      document.body.classList.add("in-3d-studio");
+      return;
+    }
     controls.enabled = false;
 
     // Ensure 3D screen color matches HTML cover 1:1 (zero flash/glare)

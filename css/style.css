@@ -152,6 +152,7 @@ body.in-3d-studio {
   font-weight: 800;
   letter-spacing: 0.1em;
   color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
 }
 
 .studio3d-btn {
@@ -165,6 +166,7 @@ body.in-3d-studio {
   color: rgba(255, 255, 255, 0.88);
   font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
   transition: all 0.2s var(--ease-out-expo);
 }
 
@@ -2267,5 +2269,69 @@ body.in-3d-studio.is-portfolio-revealing .site-nav {
   }
   .lb-hint {
     display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .studio3d-hud-top {
+    top: max(14px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+  .studio3d-brand {
+    padding: 6px 8px;
+    gap: 5px;
+    font-size: 8.5px;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .studio3d-brand .nav-brand__dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+  }
+  .studio3d-btn {
+    padding: 6px 9px;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .studio3d-hud-bottom {
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 14px;
+    right: 14px;
+    gap: 10px;
+    flex-direction: column;
+  }
+  .studio3d-hint-pill {
+    max-width: 100%;
+    padding: 8px 14px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    border-radius: 16px;
+    text-align: center;
+  }
+  .studio3d-enter-pill {
+    padding: 10px 22px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .site-nav__inner {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .nav-brand {
+    gap: 7px;
+  }
+  .nav-brand__en {
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+  }
+  .nav-brand__cn {
+    display: none;
+  }
+  .nav-btn {
+    font-size: 11px;
+    padding: 7px 11px;
   }
 }
