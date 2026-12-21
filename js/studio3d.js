@@ -291,7 +291,8 @@ function initStudio3D() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   // Scene: dark charcoal studio background (HDRI used strictly for reflections/IBL!)
   const scene = new THREE.Scene();
@@ -323,7 +324,7 @@ function initStudio3D() {
   const RIM_TARGET = 0.65;
   const FILL_TARGET = 0.30;
   const ENV_TARGET = 0.48;
-  const LAMP_TARGET = 6.2;
+  const LAMP_TARGET = 2.6;
 
   const ambientLight = new THREE.AmbientLight(0x8fa2c4, 0.0);
   scene.add(ambientLight);
@@ -633,6 +634,19 @@ function initStudio3D() {
       deskRoot.position.set(-deskCenter.x, -deskScaledBox.min.y, -deskCenter.z);
       deskRoot.updateMatrixWorld(true);
 
+      // Enable shadow receiving on the desk surface & soften overly glossy desk specular so warm lamp pool reads velvety
+      deskRoot.traverse((child) => {
+        if (child.isMesh) {
+          child.receiveShadow = true;
+          if (/desk_top|tabletop/i.test(child.name) && child.material && typeof child.material.roughness === "number") {
+            const dm = child.material.clone();
+            dm.roughness = Math.max(dm.roughness, 0.72);
+            dm.metalness = Math.min(dm.metalness || 0, 0.15);
+            child.material = dm;
+          }
+        }
+      });
+
       // Compute exact tabletop surface height (prefer comp_desk_top_2 if present)
       let tabletopObj = null;
       deskRoot.traverse((child) => {
@@ -767,6 +781,14 @@ function initStudio3D() {
         console.warn("[studio3d] Could not detect screen mesh in macbook.glb");
       }
 
+      // Enable castShadow & receiveShadow on MacBook chassis/lid (skip unlit screen plane)
+      macRoot.traverse((child) => {
+        if (child.isMesh && child !== detectedScreenMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
       // --- D. Architect Desk Lamp (lamp.glb) — left/front-left of MacBook, height matched ---
       const lampRoot = lampGltf.scene;
       scene.add(lampRoot);
@@ -838,26 +860,42 @@ function initStudio3D() {
         lampRoot.updateMatrixWorld(true);
       }
 
-      // Locate bulb world position for warm SpotLight origin
-      let bulbWorldPos = new THREE.Vector3(
-        lampFinalCenter.x + lampFinalSize.x * 0.24,
-        lampFinalBox.max.y - lampFinalSize.y * 0.16,
-        lampFinalCenter.z
-      );
+      // Locate exact glowing bulb center (Sphere020_05, NOT Sphere020_Ceramic_0!) for SpotLight origin
+      let bulbWorldPos = null;
+      let ceramicFallbackPos = null;
       lampRoot.traverse((child) => {
-        if (child.isMesh && /sphere020|bulb|ceramic/i.test(child.name)) {
+        if (child.isMesh) {
+          const isShadeOrBulb = /cylinder005|sphere020|bulb|ceramic/i.test(child.name);
+          child.castShadow = !isShadeOrBulb;
+          child.receiveShadow = false;
+        }
+        if (child.isMesh && /sphere020_05/i.test(child.name)) {
           const b = new THREE.Box3().setFromObject(child);
           if (!b.isEmpty()) {
             bulbWorldPos = b.getCenter(new THREE.Vector3());
           }
-          if (child.material && /sphere020_05|bulb/i.test(child.name)) {
+          if (child.material) {
             const bm = child.material.clone();
             bm.emissive = new THREE.Color(0xffdcb0);
             bm.emissiveIntensity = 1.85;
             child.material = bm;
           }
+        } else if (child.isMesh && /sphere020|bulb|ceramic/i.test(child.name)) {
+          const b = new THREE.Box3().setFromObject(child);
+          if (!b.isEmpty()) {
+            ceramicFallbackPos = b.getCenter(new THREE.Vector3());
+          }
         }
       });
+      if (!bulbWorldPos) {
+        bulbWorldPos =
+          ceramicFallbackPos ||
+          new THREE.Vector3(
+            lampFinalCenter.x + lampFinalSize.x * 0.24,
+            lampFinalBox.max.y - lampFinalSize.y * 0.16,
+            lampFinalCenter.z
+          );
+      }
 
       // Soft Contact Shadow under Lamp Base
       addContactShadow(
@@ -870,14 +908,28 @@ function initStudio3D() {
         0.52
       );
 
-      // Warm SpotLight inside lamp shade aimed accurately at MacBook keyboard/screen hinge center (penumbra 1.0)
-      const lampSpot = new THREE.SpotLight(0xffdcb0, 0.0, 5.5, Math.PI / 2.15, 1.0, 1.4);
-      lampSpot.position.copy(bulbWorldPos);
-      lampSpot.target.position.set(
-        state.macCenter.x,
-        deskTopY + 0.02,
-        state.macCenter.z + state.macSize.z * 0.14
+      // Compute MacBook keyboard & trackpad center target (sloping right-forward from bulb to C-surface/desk junction)
+      const lampTargetPos = new THREE.Vector3(
+        state.macCenter.x + state.macSize.x * 0.08,
+        deskTopY + 0.012,
+        macFinalBox.max.z - state.macSize.z * 0.28
       );
+
+      // Nudge SpotLight slightly forward from bulb center into the emitting mouth of the shade
+      const bulbToTargetDir = new THREE.Vector3().subVectors(lampTargetPos, bulbWorldPos).normalize();
+      const spotOrigin = bulbWorldPos.clone().addScaledVector(bulbToTargetDir, 0.032);
+
+      // Physically tuned warm SpotLight (penumbra 0.88, decay 2, balanced cone, soft shadow casting)
+      const lampSpot = new THREE.SpotLight(0xffd9a8, 0.0, 6.5, Math.PI / 3.6, 0.88, 2);
+      lampSpot.position.copy(spotOrigin);
+      lampSpot.target.position.copy(lampTargetPos);
+      lampSpot.castShadow = true;
+      lampSpot.shadow.mapSize.set(1024, 1024);
+      lampSpot.shadow.camera.near = 0.08;
+      lampSpot.shadow.camera.far = 6.0;
+      lampSpot.shadow.bias = -0.0004;
+      lampSpot.shadow.normalBias = 0.015;
+      lampSpot.shadow.radius = 4;
       scene.add(lampSpot);
       scene.add(lampSpot.target);
       state.lampSpot = lampSpot;
