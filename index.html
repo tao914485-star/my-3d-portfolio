@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>李涛 — 设计作品合集 · 那些图 | THE DESIGNER RESUME WORK</title>
+  <meta name="description" content="李涛（LI TAO）设计作品合集《那些图》· 设计榨汁机系列：2016—2026十年视觉设计履历与全量作品库。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Montserrat:ital,wght@0,600;0,800;0,900;1,800;1,900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./js/vendor/three/three.module.min.js",
+      "three/addons/": "./js/vendor/three/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./css/style.css?v=14" />
+</head>
+<body>
+  <!-- =====================================================================
+       3D INTERACTIVE APPLE MACBOOK STUDIO INTRO OVERLAY (360° ORBIT & ZOOM)
+       ===================================================================== -->
+  <div class="studio3d-overlay" id="studio3dOverlay" aria-label="3D MacBook 设计工作室开场场景">
+    <canvas class="studio3d-canvas" id="studio3dCanvas"></canvas>
+
+    <div class="studio3d-hud-top">
+      <div class="studio3d-brand">
+        <span class="nav-brand__dot"></span>
+        <span>LI TAO · 3D INTERACTIVE STUDIO</span>
+      </div>
+      <button type="button" class="studio3d-btn" id="studioReplayBtn" title="重置视角并重播走进开盖动画">
+        ↺ 重播开场 / 重置视角
+      </button>
+    </div>
+
+    <div class="studio3d-hud-bottom">
+      <div class="studio3d-hint-pill">
+        <span class="studio3d-mouse-icon">🖱</span>
+        <span id="studioHintText">360° 拖拽自由旋转 · 滚轮自由缩放 · 双击画面进入作品集</span>
+      </div>
+      <button type="button" class="studio3d-enter-pill" id="studioEnterBtn">
+        双击或点此进入网页 →
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Minimal Translucent Navigation (Single clean PDF download button) -->
+  <header class="site-nav" id="siteNav">
+    <div class="site-nav__inner">
+      <a href="#coverHero" class="nav-brand">
+        <span class="nav-brand__dot"></span>
+        <span class="nav-brand__en">THE DESIGNER RESUME WORK</span>
+        <span class="nav-brand__cn">李涛 · 那些图</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#resumeSection" class="nav-item">十年履历</a>
+        <a href="#worksSection" class="nav-item">作品合集 <sup id="navTotalCount">--</sup></a>
+        <a href="#contactSection" class="nav-item">联系方式</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="nav-btn nav-btn--ghost" id="exitTo3dBtn" title="退回 3D 苹果电脑工作室（也可双击页面空白处退出）">
+          💻 返回 3D 桌面
+        </button>
+        <a href="./assets/李涛-作品集-完整版.pdf?v=20261221" download="李涛-作品集-2026完整版.pdf" class="nav-btn nav-btn--ghost">
+          ⬇ 下载完整版 PDF 作品集
+        </a>
+        <button type="button" class="nav-btn nav-btn--glow" id="openQrModalBtn">
+          微信 / 137 6749 4334
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =====================================================================
+         SECTION 1: 1:1 PDF COVER WITH EXACT PDF FONTS & MOUSE GRADIENT FOLLOW
+         ===================================================================== -->
+    <section class="pdf-cover" id="coverHero" aria-label="李涛设计作品合集封面">
+      <canvas class="aurora-canvas" id="coverAuroraCanvas"></canvas>
+      <div class="cover-spotlight" id="coverSpotlight" aria-hidden="true"></div>
+      <div class="cover-cursor-ring" id="coverCursorRing" aria-hidden="true"></div>
+      <div class="cover-noise" aria-hidden="true"></div>
+
+      <div class="pdf-cover__frame" id="coverParallaxFrame">
+        <!-- Top Row: Exact PDF Typography Lockups -->
+        <div class="pdf-cover__top">
+          <div class="cover-lockup cover-lockup--tl" data-parallax="0.35">
+            <img src="./assets/cover/tl_brand.png" alt="THE DESIGNER RESUME WORK" />
+          </div>
+          <div class="cover-lockup cover-lockup--tr" data-parallax="0.35">
+            <img src="./assets/cover/tr_year.png?v=2" alt="2026 WORDS" />
+          </div>
+        </div>
+
+        <!-- Center Stage: Exact PDF 设计作品合集 / 那些图 + A Collection of / 简历 X 作品集 X 经验 -->
+        <div class="pdf-cover__center">
+          <h1 class="cover-lockup cover-lockup--title" data-parallax="0.72" aria-label="设计作品合集 那些图">
+            <img src="./assets/cover/main_title.png" alt="设计作品合集 那些图" />
+          </h1>
+
+          <div class="cover-lockup cover-lockup--sig" data-parallax="1.05">
+            <img src="./assets/cover/sig_collection.png" alt="A Collection of 简历 X 作品集 X 经验" />
+          </div>
+        </div>
+
+        <!-- Bottom Row: Exact PDF 设计榨汁机系列 + Action Pill + Vertical 李涛 -->
+        <div class="pdf-cover__bottom">
+          <div class="cover-lockup cover-lockup--bl" data-parallax="0.4">
+            <img src="./assets/cover/bl_series.png" alt="设计榨汁机系列 DESIGN A JUICER SERIES" />
+          </div>
+
+          <div class="cover-enter-actions">
+            <a href="#resumeSection" class="cover-pill-btn cover-pill-btn--primary">
+              <span>查看履历与全量作品</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            </a>
+            <button type="button" class="cover-pill-btn" id="heroRandomBtn">
+              随机抽选作品
+            </button>
+          </div>
+
+          <div class="cover-lockup cover-lockup--br" data-parallax="0.48">
+            <img src="./assets/cover/br_author.png" alt="李涛" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: 3-STAGE RESUME & EXPERIENCE MATRIX (MOVED DIRECTLY BELOW COVER)
+         ===================================================================== -->
+    <section class="resume-zone" id="resumeSection">
+      <div class="container">
+        <div class="resume-top">
+          <div>
+            <span class="resume-kicker">THE DESIGNER RESUME WORK · 简历 X 作品集 X 经验</span>
+            <h2 class="resume-heading">十年视觉设计履历与能力体系</h2>
+          </div>
+          <div class="resume-stat-badge">
+            全库已归档 <strong id="statTotalWorks">--</strong> 张高清独立作品（2016—2026）
+          </div>
+        </div>
+
+        <div class="resume-eras">
+          <!-- Era 1: 2021.6 - 至今 -->
+          <article class="era-block">
+            <div class="era-block__header">
+              <div class="era-title-group">
+                <span class="era-period">2021.6 — 至今</span>
+                <h3>资深设计师 · 交个朋友控股 (01450.HK)</h3>
+              </div>
+              <button type="button" class="era-filter-link" data-filter-era="2021.6-至今">筛选该阶段全部作品 →</button>
+            </div>
+            <div class="era-columns">
+              <div class="era-col" data-jump-cat="patch">
+                <span>#01</span>
+                <h4>直播贴片头图</h4>
+                <p>负责交个朋友主号及全矩阵垂类直播间的贴片设计、动态效果制作以及核心商品头图视觉设计。</p>
+              </div>
+              <div class="era-col" data-jump-cat="report">
+                <span>#02</span>
+                <h4>海报长图战报</h4>
+                <p>主导五周年、六周年庆、618 等大型活动的罗永浩及明星直播招商设计，官方微博长图及千万级销售 GMV 战报设计。</p>
+              </div>
+              <div class="era-col" data-jump-cat="anniversary">
+                <span>#03</span>
+                <h4>公司物料制作</h4>
+                <p>交个朋友内部主播矩阵文化墙、地铁线下五周年广告牌、年度晋升表彰大会人物海报及新年庆典全套活动物料。</p>
+              </div>
+              <div class="era-col" data-jump-cat="brand_case">
+                <span>#04</span>
+                <h4>其他内容设计</h4>
+                <p>独立完成公司核心招商提案《交个朋友空降直播间项目》PPT 整套设计、「爆品榜」及三/四/五周年庆品牌 LOGO 设计。</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Era 2: 2017.3 - 2021.6 -->
+          <article class="era-block">
+            <div class="era-block__header">
+              <div class="era-title-group">
+                <span class="era-period">2017.3 — 2021.6</span>
+                <h3>设计部门负责人 · 微一案科技有限公司</h3>
+              </div>
+              <button type="button" class="era-filter-link" data-filter-era="2017.3-2021.6">筛选该阶段全部作品 (2019—2021) →</button>
+            </div>
+            <div class="era-columns">
+              <div class="era-col">
+                <span>#01</span>
+                <h4>朋友圈海报</h4>
+                <p>根据客户商业节点制作产品首发、活动盲盒、招商加盟、痛点造势等高传播社交视觉海报（OKGO、皇玛薇、简玺、白马燕、绿の恋人等）。</p>
+              </div>
+              <div class="era-col">
+                <span>#02</span>
+                <h4>线下物料设计</h4>
+                <p>操盘公司「填海·闹海·聚海」文化墙、2019 九周年庆典空间装置、品牌 IP 吉祥物公仔、2020 乘风破浪校招折页及产品画册。</p>
+              </div>
+              <div class="era-col">
+                <span>#03</span>
+                <h4>全案设计</h4>
+                <p>从 0 到 1 完成品牌命名、LOGO 矩阵、产品包装（MARCY HEALTH 玛偲奶昔/代餐/益生菌/燕窝全系）及参香活色 VI 应用并跟进印刷落地。</p>
+              </div>
+              <div class="era-col">
+                <span>#04</span>
+                <h4>公司设计管理</h4>
+                <p>直接与核心客户沟通设计提案，定制部门月度绩效考核标准，统筹排期、协调团队成员协作并高标准完成交付。</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Era 3: 2016.6 - 2017.3 -->
+          <article class="era-block era-block--single">
+            <div class="era-block__header">
+              <div class="era-title-group">
+                <span class="era-period">2016.6 — 2017.3</span>
+                <h3>平面设计师 · 华坤道威</h3>
+              </div>
+              <button type="button" class="era-filter-link" data-filter-era="2016.6-2017.3">筛选该阶段全部作品 (2016—2017) →</button>
+            </div>
+            <p class="era-single-desc">
+              负责奉化首府、时代瑞府、时代悦府、富丰君御等高端地产项目的黑金户外大牌、三折页及《时代悦府·墅境四章》特种纸双色烫金楼书画册整案排版与印刷工艺落地。
+            </p>
+          </article>
+        </div>
+
+        <div class="skills-strip">
+          <span class="skills-strip__title">核心工具与能力标签</span>
+          <div class="skills-strip__tags">
+            <span>Photoshop 商业合成精修</span>
+            <span>Illustrator 品牌LOGO与包装结构</span>
+            <span>After Effects 直播动态贴片</span>
+            <span>InDesign 画册排版与特种印刷工艺</span>
+            <span>AIGC 商业视觉探索</span>
+            <span>商业招商 PPT 整案定制</span>
+            <span>千万级 GMV 战报信息视觉化</span>
+            <span>设计团队统筹与提案管理</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: CHRONOLOGICAL & CATEGORY PORTFOLIO EXPLORER
+         ===================================================================== -->
+    <section class="works-explorer" id="worksSection">
+      <div class="container">
+        <div class="explorer-header">
+          <div>
+            <p class="explorer-eyebrow">CHRONOLOGICAL ARCHIVE // 2016 — 2026 单图精确归档</p>
+            <h2 class="explorer-title">设计作品总览 · <span>按时间与类别检索</span></h2>
+          </div>
+
+          <div class="explorer-header__right">
+            <div class="result-counter">
+              当前筛选 <strong id="filteredCount">0</strong> 张作品
+            </div>
+            <div class="density-group" role="group" aria-label="列数密度">
+              <button type="button" class="toggle-chip active" data-cols="standard">4列标准</button>
+              <button type="button" class="toggle-chip" data-cols="compact">5列紧凑</button>
+              <button type="button" class="toggle-chip" data-cols="large">3列大图</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <div class="filter-row">
+            <span class="filter-row__label">职业阶段</span>
+            <div class="era-tabs" id="eraTabs" role="tablist" aria-label="PDF三大职业阶段筛选">
+              <button type="button" class="era-tab active" data-era="all">
+                <strong>全部十年履历</strong>
+                <span>2016.6 — 2026</span>
+              </button>
+              <button type="button" class="era-tab" data-era="2021.6-至今">
+                <strong>2021.6 — 至今</strong>
+                <span>资深设计师 · 交个朋友</span>
+              </button>
+              <button type="button" class="era-tab" data-era="2017.3-2021.6">
+                <strong>2017.3 — 2021.6</strong>
+                <span>设计部门负责人 · 微一案科技</span>
+              </button>
+              <button type="button" class="era-tab" data-era="2016.6-2017.3">
+                <strong>2016.6 — 2017.3</strong>
+                <span>平面设计师 · 华坤道威</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="cat-tabs-wrap">
+              <span class="filter-row__label">内容类别</span>
+              <div class="cat-tabs" id="categoryTabs" role="tablist">
+                <button type="button" class="cat-tab active" data-cat="all">全部单图 <em id="cntAll">0</em></button>
+                <button type="button" class="cat-tab" data-cat="anniversary">六周年全案 <em id="cntAnniversary">0</em></button>
+                <button type="button" class="cat-tab" data-cat="poster">海报与招商 <em id="cntPoster">0</em></button>
+                <button type="button" class="cat-tab" data-cat="report">GMV战报长图 <em id="cntReport">0</em></button>
+                <button type="button" class="cat-tab" data-cat="patch">直播贴片头图 <em id="cntPatch">0</em></button>
+                <button type="button" class="cat-tab" data-cat="brand_case">品牌全案与空间物料 <em id="cntBrandCase">0</em></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <span class="filter-row__label">行业赛道</span>
+            <div class="industry-bar" id="industryChips"></div>
+          </div>
+        </div>
+
+        <div class="empty-box" id="emptyState" hidden>
+          <h3>当前筛选组合下暂无匹配图片</h3>
+          <p>您可以点击下方按钮恢复查看全部年份与类别的设计作品</p>
+          <button type="button" class="nav-btn nav-btn--glow" id="resetFiltersBtn">查看全部年份作品</button>
+        </div>
+
+        <div class="gallery-host" id="galleryHost" data-cols="standard"></div>
+
+        <div class="load-more-wrap" id="loadMoreZone">
+          <button type="button" class="btn-more" id="loadMoreBtn">
+            继续加载更多作品 (<span id="shownCountText">0</span> / <span id="totalFilteredText">0</span>)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: PDF PAGE 9 BACK-COVER RECREATION WITH MOUSE-FOLLOW AURORA
+         ===================================================================== -->
+    <footer class="pdf-backcover" id="contactSection">
+      <canvas class="aurora-canvas" id="footerAuroraCanvas"></canvas>
+      <div class="cover-spotlight" id="footerSpotlight" aria-hidden="true"></div>
+      <div class="cover-noise" aria-hidden="true"></div>
+
+      <div class="pdf-backcover__frame">
+        <div class="pdf-cover__top">
+          <div class="cover-lockup cover-lockup--tl">
+            <img src="./assets/cover/tl_brand.png" alt="THE DESIGNER RESUME WORK" />
+          </div>
+          <div class="cover-lockup cover-lockup--tr">
+            <img src="./assets/cover/tr_year.png?v=2" alt="2026 WORDS" />
+          </div>
+        </div>
+
+        <div class="backcover-center">
+          <div class="backcover-qr">
+            <img src="./assets/wechat-qr.png" alt="李涛微信二维码" loading="lazy" />
+          </div>
+
+          <div class="backcover-info">
+            <div class="thankyou-lockup">
+              <h2 class="thankyou-cn">謝 謝 觀 看</h2>
+              <span class="thankyou-script" aria-hidden="true">Thank you</span>
+            </div>
+
+            <div class="phone-block">
+              <span class="phone-block__label">联系方式</span>
+              <div class="phone-block__row">
+                <a href="tel:13767494334" class="phone-number">137 6749 4334</a>
+                <button type="button" class="copy-pill" id="footerCopyBtn">复制号码</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pdf-cover__bottom">
+          <div class="cover-lockup cover-lockup--bl">
+            <img src="./assets/cover/bl_series.png" alt="设计榨汁机系列 DESIGN A JUICER SERIES" />
+          </div>
+
+          <div class="backcover-copyright">
+            © 2016—2026 李涛 LI TAO · ALL SINGLE ARTWORKS ARCHIVED BY YEAR
+          </div>
+
+          <div class="cover-lockup cover-lockup--br">
+            <img src="./assets/cover/br_author.png" alt="李涛" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- LIGHTBOX & QR MODAL -->
+  <div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="高清作品阅读器">
+    <div class="lightbox__backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox__progress"><div class="lightbox__progress-bar" id="lightboxProgressBar"></div></div>
+
+    <div class="lightbox__topbar">
+      <div class="lightbox__meta">
+        <span class="lb-year-pill" id="lbYearPill">2026</span>
+        <span class="lb-cat-pill" id="lbCategory">海报与招商视觉</span>
+        <h3 class="lb-title" id="lbTitle">作品标题</h3>
+        <span class="lb-dims" id="lbDims">1080 × 1920 px</span>
+      </div>
+
+      <div class="lightbox__controls">
+        <button type="button" class="lb-btn" id="lbModeFitScreen">完整适屏</button>
+        <button type="button" class="lb-btn active" id="lbModeFitWidth">适宽精读</button>
+        <button type="button" class="lb-btn" id="lbModeZoom">150% 细节</button>
+        <button type="button" class="lb-btn" id="lbAutoScrollBtn" hidden>▶ 自动巡航</button>
+        <button type="button" class="lb-close" id="lbCloseBtn" aria-label="关闭 (Esc)">✕</button>
+      </div>
+    </div>
+
+    <button type="button" class="lb-nav lb-nav--prev" id="lbPrevBtn" aria-label="上一张 (←)">‹</button>
+    <button type="button" class="lb-nav lb-nav--next" id="lbNextBtn" aria-label="下一张 (→)">›</button>
+
+    <!-- 3 Left + 3 Right Cascading Blurred Preview Posters (Large -> Small) -->
+    <div class="lb-carousel-wings" id="lbCarouselWings" aria-label="前后相邻作品预览"></div>
+
+    <div class="lightbox__stage" id="lightboxStage">
+      <div class="lightbox__canvas">
+        <img id="lbImage" src="" alt="" />
+      </div>
+    </div>
+
+    <div class="lightbox__bottombar">
+      <div class="lb-tags" id="lbTags"></div>
+      <div class="lb-hint">滚轮上下精读长图 · 键盘 ← / → 切换作品 · ESC 关闭</div>
+      <div class="lb-counter" id="lbCounter">1 / 1</div>
+    </div>
+  </div>
+
+  <div class="qr-modal" id="qrModal" hidden aria-modal="true" role="dialog" aria-label="微信与电话联系">
+    <div class="qr-modal__backdrop" id="qrModalBackdrop"></div>
+    <div class="qr-modal__card">
+      <button type="button" class="qr-modal__close" id="closeQrModalBtn" aria-label="关闭">✕</button>
+      <p class="qr-modal__sub">THE DESIGNER RESUME WORK</p>
+      <h3>李涛 · 微信扫码联系</h3>
+      <div class="qr-modal__img">
+        <img src="./assets/wechat-qr.png" alt="李涛微信二维码" />
+      </div>
+      <div class="qr-modal__phone">
+        <span>联系电话</span>
+        <strong>137 6749 4334</strong>
+        <button type="button" class="nav-btn nav-btn--glow" id="modalCopyBtn">一键复制手机号</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="back-top" id="backToTopBtn" hidden aria-label="回到顶部">↑</button>
+
+  <script src="./data/works-data.js?v=4"></script>
+  <script type="module" src="./js/studio3d.js?v=40"></script>
+  <script>
+    // Graceful fallback when opened directly via file:// (browsers block ES modules & GLB/HDR fetch on file://)
+    if (window.location.protocol === "file:") {
+      const ov = document.getElementById("studio3dOverlay");
+      if (ov) ov.hidden = true;
+      document.body.classList.remove("in-3d-studio");
+      const btn = document.getElementById("exitTo3dBtn");
+      if (btn) {
+        btn.title = "3D 场景需要本地服务：请双击根目录的「双击启动作品集(含3D).command」";
+        btn.addEventListener("click", function () {
+          alert("浏览器的本地文件安全限制（file://）会拦截 3D 模型和 HDR 贴图加载。\n\n如需体验完整 3D MacBook 工作室开场，请双击文件夹里的：\n「双击启动作品集(含3D).command」\n或直接访问：http://127.0.0.1:8766/");
+        });
+      }
+    }
+  </script>
+  <script src="./js/app.js?v=6"></script>
+</body>
+</html>
