@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 /* ---------- Easing Helpers ---------- */
 function clamp(v, lo, hi) {
@@ -240,7 +241,13 @@ function initStudio3D() {
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1.5, 2));
+  const getMaxDpr = () => {
+    const isMobile =
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+      (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+    return isMobile ? 1.5 : 2;
+  };
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getMaxDpr()));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -401,10 +408,11 @@ function initStudio3D() {
 
   const rgbeLoader = new RGBELoader();
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
   const hdrPromise = new Promise((resolve) => {
     rgbeLoader.load(
-      "./models/studio.hdr",
+      "./models/studio.hdr?v=opt1",
       (hdrTex) => {
         const envMap = pmrem.fromEquirectangular(hdrTex).texture;
         scene.environment = envMap;
@@ -428,9 +436,9 @@ function initStudio3D() {
   /* ---------- 2. Load & Precisely Assemble 3 GLB Models ---------- */
   Promise.all([
     hdrPromise,
-    loadGLB("./models/computer_desk.glb"),
-    loadGLB("./models/macbook.glb"),
-    loadGLB("./models/lamp.glb"),
+    loadGLB("./models/computer_desk.glb?v=opt1"),
+    loadGLB("./models/macbook.glb?v=opt1"),
+    loadGLB("./models/lamp.glb?v=opt1"),
   ])
     .then(([, deskGltf, macGltf, lampGltf]) => {
       // --- A. Desk Anchor (computer_desk.glb) ---
@@ -1020,6 +1028,7 @@ function initStudio3D() {
     () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getMaxDpr()));
       renderer.setSize(w, h, false);
       if (state.applyResponsiveFraming) {
         state.applyResponsiveFraming(state.mode === "studio" && state.introCompleted);

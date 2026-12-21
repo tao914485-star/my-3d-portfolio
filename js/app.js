@@ -700,6 +700,14 @@
       el.lbImage.classList.add("slide-from-right");
     }
 
+    el.lbImage.onerror = () => {
+      if (el.lbImage.dataset.fallbackApplied === "1") return;
+      if (item.thumb) {
+        el.lbImage.dataset.fallbackApplied = "1";
+        el.lbImage.src = `./${item.thumb}`;
+      }
+    };
+    el.lbImage.dataset.fallbackApplied = "0";
     el.lbImage.src = `./${item.hd}`;
     el.lbImage.alt = item.title;
     el.lbYearPill.textContent = `${item.year}年`;
