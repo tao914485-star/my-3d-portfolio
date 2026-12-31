@@ -97,7 +97,7 @@ body.in-3d-studio {
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: #0a0c10;
+  background: #03090a;
   overflow: hidden;
   user-select: none;
   pointer-events: auto;
@@ -2305,8 +2305,9 @@ body.in-3d-studio.is-portfolio-revealing .site-nav {
   }
   .studio3d-hint-pill {
     max-width: 100%;
-    padding: 8px 14px;
-    font-size: 11.5px;
+    padding: 7px 12px;
+    gap: 6px;
+    font-size: 10.5px;
     line-height: 1.45;
     border-radius: 16px;
     text-align: center;

@@ -1,10 +1,15 @@
 /* ==========================================================================
-   LI TAO PORTFOLIO — 3D STUDIO ENGINE (Three.js + Real GLB/HDRI Assets)
+   LI TAO PORTFOLIO — 3D STUDIO ENGINE (Dark Symmetrical Space + Overhead God-Ray)
    Assets (./models/):
-   - studio.hdr         : HDRI studio environment reflection (PMREM, envIntensity 0.55)
-   - computer_desk.glb  : Real desk anchor model (width-normalized base reference)
-   - macbook.glb        : Real MacBook Pro model (auto-scaled ~30% desk width, custom cover screen)
-   - lamp.glb           : Real architect desk lamp (warm SpotLight inside shade, penumbra 1.0)
+   - studio.hdr         : Subtle IBL metallic reflection (PMREM)
+   - computer_desk.glb  : Centered hero desk anchor (casts shadows onto dark carpet)
+   - macbook.glb        : Centered MacBook Pro (30% desk width, 1:1 cover portal screen)
+   - lamp.glb           : Warm tungsten accent desk lamp (cool/warm cinema contrast)
+   Native Procedural Architecture (zero extra GLB weight):
+   - Matte noise-textured dark carpet floor + suspended T-bar ceiling grid
+   - Centered emissive square LED ceiling panel + vertical #e6f7f5 SpotLight
+   - Dual-layer GLSL Fresnel Tyndall volumetric God-Ray beam (Additive, non-blocking)
+   - Symmetrical low-poly dark workstation silhouettes receding into #03090a FogExp2
    ========================================================================== */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -32,7 +37,7 @@ function easeInOutCubic(t) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-/* ---------- Live MacBook Retina Screen Canvas (Full-Bleed Cover Style) ---------- */
+/* ---------- Live MacBook Retina Screen Canvas Fallback ---------- */
 function createMacScreenCanvas() {
   const W = 2048;
   const H = 1024;
@@ -43,8 +48,6 @@ function createMacScreenCanvas() {
 
   function redraw(coverAssets) {
     g.clearRect(0, 0, W, H);
-
-    // 1. Deep Obsidian Base + Rich Iridescent Cover Aurora Gradients
     g.fillStyle = "#06070a";
     g.fillRect(0, 0, W, H);
 
@@ -56,20 +59,13 @@ function createMacScreenCanvas() {
       g.fillRect(0, 0, W, H);
     };
 
-    // Deep royal-indigo top-left corner
     drawRadial(110, 120, 740, "rgba(22, 26, 128, 0.88)", "rgba(22, 26, 128, 0)");
-    // Soft cerulean-teal left mid
     drawRadial(160, 560, 680, "rgba(18, 92, 98, 0.62)", "rgba(18, 92, 98, 0)");
-    // Emerald bottom-left glow
     drawRadial(260, 960, 760, "rgba(18, 122, 86, 0.72)", "rgba(18, 122, 86, 0)");
-    // Warm olive-amber center
     drawRadial(1080, 420, 820, "rgba(104, 82, 28, 0.42)", "rgba(104, 82, 28, 0)");
-    // Deep crimson-rust right glow
     drawRadial(1910, 560, 780, "rgba(132, 34, 16, 0.76)", "rgba(132, 34, 16, 0)");
-    // Subtle dark vignette keeping typography crisp
     drawRadial(1024, 512, 1240, "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0.36)");
 
-    // 2. Top Minimal Translucent Navigation Bar (clear below top edge)
     const navY = 66;
     const topBarGrad = g.createLinearGradient(0, 0, 0, 96);
     topBarGrad.addColorStop(0, "rgba(4, 4, 7, 0.78)");
@@ -96,7 +92,7 @@ function createMacScreenCanvas() {
     g.fillText("作品合集", 815, navY + 5);
     g.fillStyle = "#f0ce22";
     g.font = "800 11px Montserrat, sans-serif";
-    g.fillText("680", 880, navY - 3);
+    g.fillText("679", 880, navY - 3);
     g.fillStyle = "rgba(255,255,255,0.88)";
     g.font = "600 15px 'Noto Sans SC', 'PingFang SC', sans-serif";
     g.fillText("联系方式", 930, navY + 5);
@@ -118,7 +114,6 @@ function createMacScreenCanvas() {
     drawPill(1486, navY - 17, 184, 34, "rgba(255,255,255,0.06)", "rgba(255,255,255,0.24)", "⬇ 下载完整版 PDF 作品集", "rgba(255,255,255,0.92)");
     drawPill(1684, navY - 17, 174, 34, "#e9c420", null, "微信 / 137 6749 4334", "#09090c");
 
-    // 3. Exact PDF Cover Typography Lockups
     const drawLockup = (key, dx, dy, targetW) => {
       const im = coverAssets && coverAssets[key];
       if (im && im.complete && im.naturalWidth > 0) {
@@ -172,18 +167,17 @@ function createMacScreenCanvas() {
   return { canvas: c, redraw };
 }
 
-/* ---------- Soft Radial Contact Shadow Plane Texture ---------- */
-function createContactShadowTexture(innerAlpha = 0.62) {
+/* ---------- Soft Radial Contact Shadow & Ceiling Glow Textures ---------- */
+function createRadialAlphaTexture(innerCol, outerCol, stops) {
   const S = 256;
   const c = document.createElement("canvas");
   c.width = S;
   c.height = S;
   const g = c.getContext("2d");
   const grad = g.createRadialGradient(S * 0.5, S * 0.5, 0, S * 0.5, S * 0.5, S * 0.5);
-  grad.addColorStop(0.0, `rgba(0, 0, 0, ${innerAlpha})`);
-  grad.addColorStop(0.45, `rgba(0, 0, 0, ${(innerAlpha * 0.58).toFixed(3)})`);
-  grad.addColorStop(0.75, `rgba(0, 0, 0, ${(innerAlpha * 0.22).toFixed(3)})`);
-  grad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+  for (let i = 0; i < stops.length; i++) {
+    grad.addColorStop(stops[i][0], stops[i][1]);
+  }
   g.fillStyle = grad;
   g.fillRect(0, 0, S, S);
   const tex = new THREE.CanvasTexture(c);
@@ -194,8 +188,14 @@ function createContactShadowTexture(innerAlpha = 0.62) {
 function addContactShadow(scene, x, y, z, width, depth, innerAlpha = 0.58) {
   const geo = new THREE.PlaneGeometry(width, depth);
   geo.rotateX(-Math.PI / 2);
+  const tex = createRadialAlphaTexture(null, null, [
+    [0.0, `rgba(0, 0, 0, ${innerAlpha})`],
+    [0.45, `rgba(0, 0, 0, ${(innerAlpha * 0.58).toFixed(3)})`],
+    [0.75, `rgba(0, 0, 0, ${(innerAlpha * 0.22).toFixed(3)})`],
+    [1.0, "rgba(0, 0, 0, 0)"],
+  ]);
   const mat = new THREE.MeshBasicMaterial({
-    map: createContactShadowTexture(innerAlpha),
+    map: tex,
     transparent: true,
     depthWrite: false,
     opacity: 1,
@@ -203,8 +203,401 @@ function addContactShadow(scene, x, y, z, width, depth, innerAlpha = 0.58) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x, y, z);
   mesh.renderOrder = 1;
+  mesh.raycast = () => {};
   scene.add(mesh);
   return mesh;
+}
+
+/* ---------- Procedural Matte Carpet Micro-Noise Textures (Zero Network Weight) ---------- */
+function createCarpetTextures() {
+  const S = 256;
+  const diffCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  diffCanvas.width = bumpCanvas.width = S;
+  diffCanvas.height = bumpCanvas.height = S;
+  const dg = diffCanvas.getContext("2d");
+  const bg = bumpCanvas.getContext("2d");
+
+  const dImg = dg.createImageData(S, S);
+  const bImg = bg.createImageData(S, S);
+  // Deterministic PRNG for clean tileable-looking dark teal-slate carpet weave
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const idx = (y * S + x) * 4;
+      const weave = ((x % 4 === 0 ? 4 : 0) + (y % 4 === 0 ? 4 : 0)) * 0.6;
+      const n = (rand() - 0.5) * 18 + weave;
+      // Subtle dark teal-charcoal carpet albedo (catches a clear centered pool under #e6f7f5 spotlight)
+      dImg.data[idx] = clamp(Math.round(22 + n * 0.55), 10, 44);
+      dImg.data[idx + 1] = clamp(Math.round(35 + n * 0.72), 16, 62);
+      dImg.data[idx + 2] = clamp(Math.round(37 + n * 0.76), 18, 66);
+      dImg.data[idx + 3] = 255;
+
+      const bVal = clamp(Math.round(128 + n * 3.2), 40, 220);
+      bImg.data[idx] = bVal;
+      bImg.data[idx + 1] = bVal;
+      bImg.data[idx + 2] = bVal;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+  dg.putImageData(dImg, 0, 0);
+  bg.putImageData(bImg, 0, 0);
+
+  const map = new THREE.CanvasTexture(diffCanvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(30, 30);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(30, 30);
+
+  return { map, bumpMap };
+}
+
+/* ---------- Native Dark Symmetrical Space Builder (Floor + Grid Ceiling + Silhouette Desks + God-Ray) ---------- */
+function buildDarkSymmetricalArchitecture(scene, centerZ, ceilY) {
+  const archGroup = new THREE.Group();
+  archGroup.name = "darkSymmetricalArchitecture";
+
+  // 1. Matte Dark Carpet Floor (y = 0, receives real desk & chair shadows)
+  const carpet = createCarpetTextures();
+  const floorGeo = new THREE.PlaneGeometry(38, 38);
+  floorGeo.rotateX(-Math.PI / 2);
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: carpet.map,
+    bumpMap: carpet.bumpMap,
+    bumpScale: 0.016,
+    roughnessMap: carpet.bumpMap,
+    roughness: 0.96,
+    metalness: 0.02,
+    envMapIntensity: 0.0, // Prevent asymmetrical HDRI color cast on floor; lit purely by centered spotlight!
+  });
+  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+  floorMesh.position.set(0, 0, centerZ - 1.5);
+  floorMesh.receiveShadow = true;
+  floorMesh.raycast = () => {};
+  archGroup.add(floorMesh);
+
+  // 2. Suspended Grid Ceiling (CEIL_Y) + Central Square Emissive Flat Panel
+  const TILE = 0.98;
+  const HALF_COUNT = 7; // 15 x 15 tiles (~14.7m span, outer edges dissolve seamlessly into #03090a FogExp2)
+  const GRID_SPAN = (HALF_COUNT * 2 + 1) * TILE;
+
+  // Recessed matte dark acoustic ceiling slab just above the T-bar grid
+  const ceilSlabGeo = new THREE.PlaneGeometry(GRID_SPAN + 4, GRID_SPAN + 4);
+  ceilSlabGeo.rotateX(Math.PI / 2);
+  const ceilSlabMat = new THREE.MeshStandardMaterial({
+    color: 0x061012,
+    roughness: 0.95,
+    metalness: 0.04,
+    envMapIntensity: 0.0,
+  });
+  const ceilSlab = new THREE.Mesh(ceilSlabGeo, ceilSlabMat);
+  ceilSlab.position.set(0, ceilY + 0.018, centerZ - TILE);
+  ceilSlab.raycast = () => {};
+  archGroup.add(ceilSlab);
+
+  // T-bar grid rails (2 lightweight InstancedMeshes: X-bars & Z-bars, neutral cool slate-gray)
+  const barMat = new THREE.MeshStandardMaterial({
+    color: 0x223336,
+    emissive: 0x0b1719,
+    emissiveIntensity: 0.85,
+    roughness: 0.68,
+    metalness: 0.22,
+    envMapIntensity: 0.0,
+  });
+  const lineCount = (HALF_COUNT + 1) * 2; // 16 lines per axis enclosing 15 tiles
+  const xBarGeo = new THREE.BoxGeometry(GRID_SPAN, 0.022, 0.028);
+  const zBarGeo = new THREE.BoxGeometry(0.028, 0.022, GRID_SPAN);
+  const xBars = new THREE.InstancedMesh(xBarGeo, barMat, lineCount);
+  const zBars = new THREE.InstancedMesh(zBarGeo, barMat, lineCount);
+  xBars.raycast = () => {};
+  zBars.raycast = () => {};
+
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < lineCount; i++) {
+    const offset = (i - HALF_COUNT - 0.5) * TILE;
+    // X-running bar at z = centerZ + offset
+    dummy.position.set(0, ceilY, centerZ + offset);
+    dummy.updateMatrix();
+    xBars.setMatrixAt(i, dummy.matrix);
+
+    // Z-running bar at x = offset
+    dummy.position.set(offset, ceilY, centerZ);
+    dummy.updateMatrix();
+    zBars.setMatrixAt(i, dummy.matrix);
+  }
+  xBars.instanceMatrix.needsUpdate = true;
+  zBars.instanceMatrix.needsUpdate = true;
+  archGroup.add(xBars);
+  archGroup.add(zBars);
+
+  // Central Square LED Flat Light Panel (embedded flush in the center ceiling tile x=0, z=centerZ)
+  const panelBezelGeo = new THREE.BoxGeometry(TILE - 0.02, 0.036, TILE - 0.02);
+  const panelBezelMat = new THREE.MeshStandardMaterial({
+    color: 0x162629,
+    roughness: 0.45,
+    metalness: 0.5,
+  });
+  const panelBezel = new THREE.Mesh(panelBezelGeo, panelBezelMat);
+  panelBezel.position.set(0, ceilY + 0.004, centerZ);
+  panelBezel.raycast = () => {};
+  archGroup.add(panelBezel);
+
+  const diffuserGeo = new THREE.PlaneGeometry(TILE - 0.10, TILE - 0.10);
+  diffuserGeo.rotateX(Math.PI / 2);
+  const diffuserMat = new THREE.MeshBasicMaterial({
+    color: 0x000000, // Animated smoothly up to #e8faf8 during studio fade-in
+    fog: false,
+  });
+  const diffuserMesh = new THREE.Mesh(diffuserGeo, diffuserMat);
+  diffuserMesh.position.set(0, ceilY - 0.015, centerZ);
+  diffuserMesh.raycast = () => {};
+  archGroup.add(diffuserMesh);
+
+  // Soft overhead ceiling halo spill around the LED panel so adjacent grid bars catch atmospheric glow
+  const haloTex = createRadialAlphaTexture(null, null, [
+    [0.0, "rgba(218, 248, 244, 0.42)"],
+    [0.35, "rgba(180, 235, 230, 0.16)"],
+    [0.72, "rgba(120, 195, 190, 0.04)"],
+    [1.0, "rgba(0, 0, 0, 0)"],
+  ]);
+  const haloGeo = new THREE.PlaneGeometry(TILE * 3.4, TILE * 3.4);
+  haloGeo.rotateX(Math.PI / 2);
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: haloTex,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0,
+    fog: false,
+  });
+  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  haloMesh.position.set(0, ceilY - 0.018, centerZ);
+  haloMesh.raycast = () => {};
+  archGroup.add(haloMesh);
+
+  // 3. Symmetrical Low-Poly Dark Silhouette Workstations (Left / Right / Rear Depth)
+  const silMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1618,
+    emissive: 0x03090a,
+    emissiveIntensity: 0.5,
+    roughness: 0.86,
+    metalness: 0.14,
+    envMapIntensity: 0.04,
+  });
+  const silScreenMat = new THREE.MeshStandardMaterial({
+    color: 0x050c0e,
+    roughness: 0.65,
+    metalness: 0.20,
+    envMapIntensity: 0.04,
+  });
+
+  // Shared primitive geometries for all background silhouette desks
+  const sTopGeo = new THREE.BoxGeometry(1.95, 0.045, 0.88);
+  const sLegGeo = new THREE.BoxGeometry(0.045, 0.73, 0.045);
+  const sMonGeo = new THREE.BoxGeometry(0.62, 0.38, 0.024);
+  const sStandGeo = new THREE.BoxGeometry(0.05, 0.14, 0.05);
+  const sChairBackGeo = new THREE.BoxGeometry(0.46, 0.52, 0.045);
+  const sChairSeatGeo = new THREE.BoxGeometry(0.48, 0.05, 0.46);
+  const sChairStemGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.44, 8);
+
+  function createSilhouetteDesk(x, z, rotY = 0) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const top = new THREE.Mesh(sTopGeo, silMat);
+    top.position.set(0, 0.74, 0);
+    g.add(top);
+
+    const lx = 0.88;
+    const lz = 0.36;
+    for (const [sx, sz] of [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]]) {
+      const leg = new THREE.Mesh(sLegGeo, silMat);
+      leg.position.set(sx, 0.365, sz);
+      g.add(leg);
+    }
+
+    // Minimalist dark monitor silhouette on desk
+    const mon = new THREE.Mesh(sMonGeo, silScreenMat);
+    mon.position.set(0, 1.03, -0.14);
+    g.add(mon);
+    const stand = new THREE.Mesh(sStandGeo, silMat);
+    stand.position.set(0, 0.81, -0.15);
+    g.add(stand);
+
+    // Minimalist office chair silhouette tucked cleanly on the far/operator side
+    const seat = new THREE.Mesh(sChairSeatGeo, silMat);
+    seat.position.set(0, 0.46, -0.58);
+    g.add(seat);
+    const back = new THREE.Mesh(sChairBackGeo, silMat);
+    back.position.set(0, 0.74, -0.79);
+    back.rotation.x = -0.08;
+    g.add(back);
+    const stem = new THREE.Mesh(sChairStemGeo, silMat);
+    stem.position.set(0, 0.23, -0.58);
+    g.add(stem);
+
+    g.traverse((c) => {
+      if (c.isMesh) {
+        c.raycast = () => {};
+      }
+    });
+    return g;
+  }
+
+  // Strictly symmetrical pairs flanking left/right and receding deep behind the central stage
+  const silhouettePlacements = [
+    [-3.75, centerZ - 1.15, 0],
+    [3.75, centerZ - 1.15, 0],
+    [-2.55, centerZ - 4.10, 0],
+    [2.55, centerZ - 4.10, 0],
+    [-5.85, centerZ - 4.10, 0],
+    [5.85, centerZ - 4.10, 0],
+    [0.0, centerZ - 7.10, 0],
+    [-3.75, centerZ - 7.10, 0],
+    [3.75, centerZ - 7.10, 0],
+  ];
+  for (const [sx, sz, srot] of silhouettePlacements) {
+    archGroup.add(createSilhouetteDesk(sx, sz, srot));
+  }
+
+  // 4. Dual-Layer Tyndall Volumetric God-Ray Beam (Custom Fresnel + Vertical Attenuation GLSL Shader)
+  const beamHeight = ceilY - 0.02;
+  const godRayVertexShader = /* glsl */ `
+    varying vec2 vUv;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+    void main() {
+      vUv = uv;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vNormalView = normalize(normalMatrix * normal);
+      vViewDir = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `;
+
+  const godRayFragmentShader = /* glsl */ `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    uniform float uTime;
+    uniform float uFresnelPow;
+    varying vec2 vUv;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+
+    void main() {
+      // vUv.y: 1.0 at ceiling light panel -> 0.0 at floor
+      float h = clamp(vUv.y, 0.0, 1.0);
+
+      // Brighter near ceiling emitter, smoothly attenuating downward with zero hard cut at floor or diffuser
+      float topFeather = smoothstep(1.0, 0.95, h);
+      float bottomFade = smoothstep(0.0, 0.08, h);
+      float verticalFalloff = (0.20 + 0.80 * pow(h, 1.15)) * topFeather * bottomFade;
+
+      // View-space Fresnel limb softening: completely eliminates geometric cone edges from every 360° angle
+      float ndotv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
+      float edgeSoft = pow(clamp(ndotv, 0.0, 1.0), uFresnelPow);
+
+      // Subtle slow atmospheric dust-veil shimmer
+      float shimmer = 0.96 + 0.04 * sin(vUv.x * 18.8495 + uTime * 0.55) * sin(h * 9.0 - uTime * 0.35);
+
+      float alpha = uOpacity * verticalFalloff * edgeSoft * shimmer;
+      // NOTE: THREE.AdditiveBlending uses SrcAlpha * gl_FragColor.rgb + Dst, so do NOT pre-multiply uColor by alpha!
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `;
+
+  function createVolumetricCone(topRadius, bottomRadius, baseOpacity, fresnelPow) {
+    const geo = new THREE.CylinderGeometry(topRadius, bottomRadius, beamHeight, 56, 1, true);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xdcf5f2) },
+        uOpacity: { value: 0.0 },
+        uTime: { value: 0.0 },
+        uFresnelPow: { value: fresnelPow },
+      },
+      vertexShader: godRayVertexShader,
+      fragmentShader: godRayFragmentShader,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, beamHeight * 0.5, centerZ);
+    mesh.renderOrder = 4;
+    mesh.raycast = () => {}; // Never block pointer/mouse OrbitControls or double-click!
+    mesh.userData.baseOpacity = baseOpacity;
+    return mesh;
+  }
+
+  // Outer wide soft Tyndall mist + inner focused core beam under the square panel
+  const outerBeam = createVolumetricCone(0.56, 1.86, 0.095, 2.25);
+  const innerBeam = createVolumetricCone(0.38, 1.16, 0.075, 1.75);
+  archGroup.add(outerBeam);
+  archGroup.add(innerBeam);
+
+  // Subtle floating Tyndall dust motes drifting lazily inside the light beam (72 particles, 0 raycast)
+  const MOTE_COUNT = 72;
+  const motePositions = new Float32Array(MOTE_COUNT * 3);
+  const moteSeeds = new Float32Array(MOTE_COUNT * 3);
+  let mSeed = 4242;
+  const mRand = () => {
+    mSeed = (mSeed * 16807) % 2147483647;
+    return (mSeed - 1) / 2147483646;
+  };
+  for (let i = 0; i < MOTE_COUNT; i++) {
+    const hFrac = 0.12 + mRand() * 0.82;
+    const maxR = THREE.MathUtils.lerp(1.35, 0.45, hFrac) * Math.sqrt(mRand());
+    const theta = mRand() * Math.PI * 2;
+    motePositions[i * 3] = Math.cos(theta) * maxR;
+    motePositions[i * 3 + 1] = hFrac * beamHeight;
+    motePositions[i * 3 + 2] = centerZ + Math.sin(theta) * maxR;
+    moteSeeds[i * 3] = mRand() * Math.PI * 2;
+    moteSeeds[i * 3 + 1] = 0.25 + mRand() * 0.45;
+    moteSeeds[i * 3 + 2] = motePositions[i * 3 + 1];
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+  const moteTex = createRadialAlphaTexture(null, null, [
+    [0.0, "rgba(235, 255, 252, 0.95)"],
+    [0.4, "rgba(210, 248, 244, 0.42)"],
+    [1.0, "rgba(0, 0, 0, 0)"],
+  ]);
+  const moteMat = new THREE.PointsMaterial({
+    map: moteTex,
+    color: 0xe6f7f5,
+    size: 0.032,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.0,
+    fog: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  motes.raycast = () => {};
+  archGroup.add(motes);
+
+  scene.add(archGroup);
+
+  return {
+    diffuserMat,
+    haloMat,
+    beams: [outerBeam, innerBeam],
+    motes,
+    moteMat,
+    moteSeeds,
+    beamHeight,
+  };
 }
 
 /* ---------- Main Three.js Studio Controller ---------- */
@@ -246,7 +639,7 @@ function initStudio3D() {
     window.scrollTo(0, 0);
   }
 
-  // Renderer: ACESFilmic tone mapping, crisp Retina DPR, antialias enabled everywhere
+  // Renderer: ACESFilmic tone mapping, antialias: true, capped mobile DPR (<=1.5) & desktop DPR (<=2)
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -268,6 +661,7 @@ function initStudio3D() {
     });
     return;
   }
+
   const getMaxDpr = () => {
     const mobile =
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
@@ -289,58 +683,61 @@ function initStudio3D() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  // Scene: dark charcoal studio background (HDRI used strictly for reflections/IBL!)
+  // Scene: Deep cyan-black / dark emerald void (#03090a) + FogExp2 dissolving background into darkness
+  const BG_HEX = 0x03090a;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0c10);
-  scene.environmentIntensity = 0.48;
+  scene.background = new THREE.Color(BG_HEX);
+  scene.fog = new THREE.FogExp2(BG_HEX, 0.118);
+  scene.environmentIntensity = 0.0;
 
   // Camera
-  const FOV = 36;
+  const FOV = 44;
   const camera = new THREE.PerspectiveCamera(
     FOV,
     window.innerWidth / Math.max(1, window.innerHeight),
     0.05,
-    40
+    45
   );
 
-  // OrbitControls (360° free orbit + zoom limits + smooth damping)
+  // OrbitControls (360° free orbit + zoom limits + smooth damping, constrained above carpet floor)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.minDistance = 0.65;
-  controls.maxDistance = 6.5;
-  controls.maxPolarAngle = Math.PI * 0.52;
-  controls.minPolarAngle = 0.12;
-  controls.enabled = false; // Unlocked after opening animation completes
+  controls.maxDistance = 10.5;
+  controls.maxPolarAngle = Math.PI * 0.492;
+  controls.minPolarAngle = 0.14;
+  controls.enabled = false;
 
-  // Subtle base studio fill & neutral rim (start at 0 so the entire studio fades gracefully out of darkness!)
-  const AMBIENT_TARGET = 0.22;
-  const RIM_TARGET = 0.50;
-  const FILL_TARGET = 0.24;
-  const ENV_TARGET = 0.42;
-  const LAMP_TARGET = 2.2;
+  // Atmospheric dark-room base lighting targets (kept intentionally low so the central overhead spotlight commands the stage!)
+  const CEIL_Y = 3.05;
+  const AMBIENT_TARGET = 0.11;
+  const RIM_TARGET = 0.16;
+  const FILL_TARGET = 0.09;
+  const ENV_TARGET = 0.14;
+  const OVERHEAD_TARGET = 28.0; // Cool cyan-white (#e6f7f5) vertical hero SpotLight (decay: 2)
+  const LAMP_TARGET = 0.95;     // Subtle localized warm tungsten accent on desk lamp
 
-  const ambientLight = new THREE.AmbientLight(0xb8c2d0, 0.0);
+  const ambientLight = new THREE.AmbientLight(0x6d969a, 0.0);
   scene.add(ambientLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 0.0);
-  rimLight.position.set(2.4, 2.2, -2.0);
+  const rimLight = new THREE.DirectionalLight(0xcfeae8, 0.0);
+  rimLight.position.set(0.0, 2.8, -3.2);
   scene.add(rimLight);
 
-  const frontFill = new THREE.DirectionalLight(0xffffff, 0.0);
-  frontFill.position.set(0.6, 1.8, 2.4);
+  const frontFill = new THREE.DirectionalLight(0xe6f4f3, 0.0);
+  frontFill.position.set(0.0, 1.5, 3.2);
   scene.add(frontFill);
-  scene.environmentIntensity = 0.0;
 
-  // Default Hero Framing & Intro Dolly Start
-  const HERO_CAM_POS = new THREE.Vector3(-0.62, 1.38, 2.25);
-  const HERO_TARGET = new THREE.Vector3(0.02, 0.96, 0.02);
-  const INTRO_CAM_POS = new THREE.Vector3(-1.18, 1.68, 3.05);
+  // Centered Symmetrical Hero Framing & Intro Dolly Start
+  const HERO_CAM_POS = new THREE.Vector3(0.0, 1.18, 4.15);
+  const HERO_TARGET = new THREE.Vector3(0.0, 1.34, -0.08);
+  const INTRO_CAM_POS = new THREE.Vector3(0.0, 1.26, 5.25);
   camera.position.copy(INTRO_CAM_POS);
   controls.target.copy(HERO_TARGET);
   controls.update();
@@ -367,9 +764,11 @@ function initStudio3D() {
     fadeInDone: false,
     screenMesh: null,
     screenMat: null,
+    overheadSpot: null,
     lampSpot: null,
+    arch: null,
     deskTopY: 0.75,
-    macCenter: new THREE.Vector3(0.12, 0.96, 0.04),
+    macCenter: new THREE.Vector3(0.0, 0.96, -0.08),
     macSize: new THREE.Vector3(0.78, 0.52, 0.52),
     lidPivot: null,
     lidClosedRotX: 1.92,
@@ -377,7 +776,7 @@ function initStudio3D() {
     openAction: null,
   };
 
-  const INTRO_PAUSE_S = 0.50;
+  const INTRO_PAUSE_S = 0.45;
   const INTRO_DUR_S = 4.00;
 
   document.body.classList.add("in-3d-studio");
@@ -475,7 +874,6 @@ function initStudio3D() {
   let screenImgAspect = 1920 / 1200;
   function applyScreenCoverUV(tex) {
     if (!tex || !state.screenMesh) return;
-    // Compute the screen's fixed intrinsic aspect ratio from local geometry (NEVER dependent on lid tilt!)
     const geo = state.screenMesh.geometry;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const lSize = geo.boundingBox.getSize(new THREE.Vector3());
@@ -494,7 +892,7 @@ function initStudio3D() {
   }
 
   let screenTexture = new THREE.Texture();
-  screenTexture.flipY = true; // Matches macbook.glb screen mesh UV orientation (right-side up!)
+  screenTexture.flipY = true;
   screenTexture.colorSpace = THREE.SRGBColorSpace;
   screenTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   screenTexture.wrapS = THREE.ClampToEdgeWrapping;
@@ -522,7 +920,6 @@ function initStudio3D() {
           state.screenMat.needsUpdate = true;
         }
         applyScreenCoverUV(loaded);
-        console.log("[studio3d] Loaded ./models/screen_cover.png (" + screenImgAspect.toFixed(2) + ")");
       },
       (evt) => {
         if (evt && evt.lengthComputable) {
@@ -531,7 +928,6 @@ function initStudio3D() {
       },
       () => {
         markAssetDone("screen");
-        console.warn("[studio3d] ./models/screen_cover.png failed to load; using fallback CanvasTexture.");
         const fallback = createMacScreenCanvas();
         fallback.redraw({});
         const fbTex = new THREE.CanvasTexture(fallback.canvas);
@@ -556,7 +952,7 @@ function initStudio3D() {
     }
   }
 
-  /* ---------- 1. Load HDRI Environment (./models/studio.hdr) & Staged Asset Priority ---------- */
+  /* ---------- 1. Load HDRI Environment & Staged GLB Priority ---------- */
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
@@ -605,11 +1001,8 @@ function initStudio3D() {
       );
     });
 
-  /* ---------- 2. Staged Loading Order: Stage 1 (HDR + Desk + MacBook) -> Stage 2 (Lamp + Screen Cover) ---------- */
   const deskPromise = loadGLB("./models/computer_desk.glb?v=opt1", "desk");
   const macPromise = loadGLB("./models/macbook.glb?v=opt2", "mac");
-
-  // Trigger secondary assets (lamp + screen cover) as soon as HDR lands so mobile bandwidth isn't choked at t=0
   const lampPromise = hdrPromise.then(() => {
     startScreenTextureLoad();
     return loadGLB("./models/lamp.glb?v=opt1", "lamp");
@@ -617,7 +1010,7 @@ function initStudio3D() {
 
   Promise.all([hdrPromise, deskPromise, macPromise, lampPromise])
     .then(([, deskGltf, macGltf, lampGltf]) => {
-      // --- A. Desk Anchor (computer_desk.glb) ---
+      // --- A. Centered Hero Desk (computer_desk.glb) grounded on y = 0 carpet ---
       const deskRoot = deskGltf.scene;
       scene.add(deskRoot);
 
@@ -633,20 +1026,21 @@ function initStudio3D() {
       deskRoot.position.set(-deskCenter.x, -deskScaledBox.min.y, -deskCenter.z);
       deskRoot.updateMatrixWorld(true);
 
-      // Enable shadow receiving on the desk surface & soften overly glossy desk specular so warm lamp pool reads velvety
+      // Desk casts real shadows onto the dark carpet floor AND receives MacBook shadows
       deskRoot.traverse((child) => {
         if (child.isMesh) {
+          child.castShadow = true;
           child.receiveShadow = true;
           if (/desk_top|tabletop/i.test(child.name) && child.material && typeof child.material.roughness === "number") {
             const dm = child.material.clone();
-            dm.roughness = Math.max(dm.roughness, 0.72);
-            dm.metalness = Math.min(dm.metalness || 0, 0.15);
+            dm.roughness = Math.max(dm.roughness, 0.78);
+            dm.metalness = Math.min(dm.metalness || 0, 0.10);
+            dm.envMapIntensity = 0.15;
             child.material = dm;
           }
         }
       });
 
-      // Compute exact tabletop surface height (prefer comp_desk_top_2 if present)
       let tabletopObj = null;
       deskRoot.traverse((child) => {
         if (child.name && /desk_top|tabletop/i.test(child.name)) {
@@ -662,17 +1056,13 @@ function initStudio3D() {
       const deskCenterXZ = tabletopBox.getCenter(new THREE.Vector3());
       state.deskTopY = deskTopY;
 
-      console.info("[studio3d] Desk assembled:", {
-        deskWidth: deskWidth.toFixed(3),
-        deskDepth: deskDepth.toFixed(3),
-        deskTopY: deskTopY.toFixed(3),
-      });
+      // Grounding contact shadow beneath the desk on the carpet floor
+      addContactShadow(scene, 0, 0.002, deskCenterXZ.z, deskWidth * 1.12, deskDepth * 1.25, 0.65);
 
-      // --- B. MacBook Pro (macbook.glb) — 30% of desk width ---
+      // --- B. Centered MacBook Pro (macbook.glb) — Strictly on x = 0 Central Axis! ---
       const macRoot = macGltf.scene;
       scene.add(macRoot);
 
-      const macMeshNames = [];
       let detectedScreenMesh = null;
       let detectedLidGroup = null;
 
@@ -683,11 +1073,6 @@ function initStudio3D() {
         if (child.isMesh) {
           const matName = child.material ? child.material.name || "" : "";
           const hasEmissiveMap = !!(child.material && child.material.emissiveMap);
-          macMeshNames.push({
-            name: child.name || "(unnamed)",
-            material: matName,
-            hasEmissiveMap,
-          });
           if (!detectedScreenMesh) {
             if (
               /screen|display|glass|lcd|oled|panel/i.test(child.name) ||
@@ -700,10 +1085,7 @@ function initStudio3D() {
           }
         }
       });
-      console.log("[studio3d] macbook.glb meshes:", macMeshNames);
-      console.log("[studio3d] macbook.glb animations:", macGltf.animations?.length || 0);
 
-      // Normalize MacBook scale to 30% of desk width (within 28% ~ 32%)
       const macRawBox = new THREE.Box3().setFromObject(macRoot);
       const macRawSize = macRawBox.getSize(new THREE.Vector3());
       const macTargetW = deskWidth * 0.30;
@@ -711,24 +1093,23 @@ function initStudio3D() {
       macRoot.scale.setScalar(macScale);
       macRoot.updateMatrixWorld(true);
 
-      // Position flush near the center of the desk (generous breathing room from front edge!)
+      // Strictly centered on X = 0 facing straight forward (rotation.y = 0) to anchor the central visual axis!
       const macBox1 = new THREE.Box3().setFromObject(macRoot);
       const macCenter1 = macBox1.getCenter(new THREE.Vector3());
-      const macPosX = deskCenterXZ.x + deskWidth * 0.02;
-      const macPosZ = deskCenterXZ.z - deskDepth * 0.14;
+      const macPosX = 0.0;
+      const macPosZ = deskCenterXZ.z - deskDepth * 0.10;
       macRoot.position.set(
         macPosX - macCenter1.x,
         deskTopY - macBox1.min.y + 0.001,
         macPosZ - macCenter1.z
       );
-      macRoot.rotation.y = -0.14;
+      macRoot.rotation.y = 0.0;
       macRoot.updateMatrixWorld(true);
 
       const macFinalBox = new THREE.Box3().setFromObject(macRoot);
       state.macCenter = macFinalBox.getCenter(new THREE.Vector3());
       state.macSize = macFinalBox.getSize(new THREE.Vector3());
 
-      // Soft Contact Shadow under MacBook base
       addContactShadow(
         scene,
         state.macCenter.x,
@@ -739,7 +1120,7 @@ function initStudio3D() {
         0.58
       );
 
-      // --- B2. Opening Lid Animation Setup (AnimationMixer if present, else real Hinge Pivot on VCQqxpxkUlzqcJI_62) ---
+      // Opening Lid Animation Setup
       if (macGltf.animations && macGltf.animations.length > 0) {
         const mixer = new THREE.AnimationMixer(macRoot);
         const clip = macGltf.animations[0];
@@ -751,7 +1132,6 @@ function initStudio3D() {
         state.mixer = mixer;
         state.openAction = action;
       } else if (detectedLidGroup && detectedLidGroup.parent) {
-        // Wrap lid group in a precision pivot placed right at the Sketchfab hinge seam (0, -12.1, 0)
         const lidParent = detectedLidGroup.parent;
         const pivot = new THREE.Group();
         pivot.name = "macLidPivot";
@@ -759,35 +1139,32 @@ function initStudio3D() {
         lidParent.add(pivot);
         detectedLidGroup.position.set(0, 12.1, 0.0);
         pivot.add(detectedLidGroup);
-        pivot.rotation.x = state.lidClosedRotX; // Start closed flat against keyboard deck!
+        pivot.rotation.x = state.lidClosedRotX;
         state.lidPivot = pivot;
         macRoot.updateMatrixWorld(true);
       }
 
-      // --- C. Replace macbook.glb Screen Texture with Exact 1:1 Unlit Color-Matched MeshBasicMaterial ---
+      // Unlit 1:1 sRGB Screen Material (fog: false so FogExp2 never tints the cover portal!)
       if (detectedScreenMesh) {
-        console.log("[studio3d] Detected MacBook screen mesh:", detectedScreenMesh.name, detectedScreenMesh.material?.name);
         const screenMat = new THREE.MeshBasicMaterial({
           map: screenTexture,
-          color: new THREE.Color(0x000000), // Starts pure black, lerps smoothly to 0xffffff during lid opening
-          toneMapped: false,                // Exact 1:1 sRGB match with HTML webpage (zero glare, zero color shift!)
+          color: new THREE.Color(0x000000),
+          toneMapped: false,
+          fog: false,
           side: THREE.DoubleSide,
         });
         detectedScreenMesh.material = screenMat;
         state.screenMesh = detectedScreenMesh;
         state.screenMat = screenMat;
-      } else {
-        console.warn("[studio3d] Could not detect screen mesh in macbook.glb");
       }
 
-      // Enable castShadow & receiveShadow on MacBook chassis/lid & tame metallic edge glare
       macRoot.traverse((child) => {
         if (child.isMesh && child !== detectedScreenMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
           if (child.material && child.material.isMeshStandardMaterial) {
             const mm = child.material.clone();
-            mm.envMapIntensity = 0.9;
+            mm.envMapIntensity = 0.88;
             if (mm.metalness >= 0.45 && mm.roughness < 0.34) {
               mm.roughness = Math.max(mm.roughness, 0.32);
             }
@@ -796,28 +1173,46 @@ function initStudio3D() {
         }
       });
 
-      // --- D. Architect Desk Lamp (lamp.glb) — left/front-left of MacBook, height matched ---
+      // --- C. Build Native Symmetrical Dark Space + Grid Ceiling + Central Panel + Tyndall God-Ray ---
+      const axisZ = state.macCenter.z;
+      state.arch = buildDarkSymmetricalArchitecture(scene, axisZ, CEIL_Y);
+
+      // Vertical Overhead Cool-Cyan SpotLight (#e6f7f5, penumbra 0.85, decay 2, casting soft shadows)
+      const overheadSpot = new THREE.SpotLight(0xe6f7f5, 0.0, 9.5, Math.PI / 4.4, 0.85, 2);
+      overheadSpot.position.set(0.0, CEIL_Y - 0.025, axisZ);
+      overheadSpot.target.position.set(0.0, 0.0, axisZ);
+      overheadSpot.castShadow = true;
+      overheadSpot.shadow.mapSize.set(1024, 1024);
+      overheadSpot.shadow.camera.near = 0.45;
+      overheadSpot.shadow.camera.far = 5.5;
+      overheadSpot.shadow.bias = -0.00035;
+      overheadSpot.shadow.normalBias = 0.014;
+      overheadSpot.shadow.radius = 4;
+      scene.add(overheadSpot);
+      scene.add(overheadSpot.target);
+      state.overheadSpot = overheadSpot;
+
+      // --- D. Architect Desk Lamp (lamp.glb) — Subtle Warm Tungsten Accent on Left ---
       const lampRoot = lampGltf.scene;
       scene.add(lampRoot);
 
       const lampRawBox = new THREE.Box3().setFromObject(lampRoot);
       const lampRawSize = lampRawBox.getSize(new THREE.Vector3());
-      const lampTargetH = Math.max(0.48, state.macSize.y * 1.06);
+      const lampTargetH = Math.max(0.46, state.macSize.y * 1.04);
       const lampScale = lampTargetH / Math.max(0.001, lampRawSize.y);
       lampRoot.scale.setScalar(lampScale);
       lampRoot.updateMatrixWorld(true);
 
       const lampBox1 = new THREE.Box3().setFromObject(lampRoot);
       const lampCenter1 = lampBox1.getCenter(new THREE.Vector3());
-      const lampPosX = state.macCenter.x - state.macSize.x * 0.90;
-      const lampPosZ = state.macCenter.z - state.macSize.z * 0.06;
+      const lampPosX = state.macCenter.x - state.macSize.x * 0.96;
+      const lampPosZ = state.macCenter.z - state.macSize.z * 0.04;
       lampRoot.position.set(
         lampPosX - lampCenter1.x,
         deskTopY - lampBox1.min.y + 0.001,
         lampPosZ - lampCenter1.z
       );
-      // Keep circular base 100% flat on desk while arm extends cleanly rightward toward MacBook!
-      lampRoot.rotation.y = -0.18;
+      lampRoot.rotation.y = -0.16;
       lampRoot.rotation.z = 0.0;
       lampRoot.updateMatrixWorld(true);
 
@@ -825,21 +1220,15 @@ function initStudio3D() {
       const lampFinalCenter = lampFinalBox.getCenter(new THREE.Vector3());
       const lampFinalSize = lampFinalBox.getSize(new THREE.Vector3());
 
-      // Locate shade/bulb/neck nodes inside lamp.glb, print all child names & tilt head upward toward MacBook!
-      const lampNodeNames = [];
       let lampShadeNode = null;
       let lampBulbNode = null;
       let lampNeckNode = null;
       lampRoot.traverse((child) => {
-        if (child.name) lampNodeNames.push(child.name);
         if (child.name === "Cylinder005") lampShadeNode = child;
         if (child.name === "Sphere020") lampBulbNode = child;
         if (child.name === "Object014") lampNeckNode = child;
       });
-      console.log("[studio3d] lamp.glb nodes:", lampNodeNames);
 
-      // Independently lift the lamp head (shade + bulb) upward at the neck joint to aim at MacBook screen/keyboard
-      // while keeping the circular base & lower arms 100% flat and grounded on the desk!
       if (lampShadeNode && lampShadeNode.parent) {
         const neckPosLocal = new THREE.Vector3();
         if (lampNeckNode) {
@@ -858,23 +1247,20 @@ function initStudio3D() {
         headPivot.name = "lampHeadPivot";
         headPivot.position.copy(neckPosLocal);
         lampShadeNode.parent.add(headPivot);
-
         headPivot.attach(lampShadeNode);
         if (lampBulbNode) headPivot.attach(lampBulbNode);
 
-        // Tilt lamp shade & bulb ~54° upward (original +24° + extra +30°) toward the MacBook screen & keyboard (base stays 100% flat!)
         headPivot.rotation.z = 0.42 + Math.PI / 6;
         lampRoot.updateMatrixWorld(true);
       }
 
-      // Locate exact glowing bulb center (Sphere020_05, NOT Sphere020_Ceramic_0!) for SpotLight origin
       let bulbWorldPos = null;
       let ceramicFallbackPos = null;
       lampRoot.traverse((child) => {
         if (child.isMesh) {
           const isShadeOrBulb = /cylinder005|sphere020|bulb|ceramic/i.test(child.name);
           child.castShadow = !isShadeOrBulb;
-          child.receiveShadow = false;
+          child.receiveShadow = true;
         }
         if (child.isMesh && /sphere020_05/i.test(child.name)) {
           const b = new THREE.Box3().setFromObject(child);
@@ -883,8 +1269,8 @@ function initStudio3D() {
           }
           if (child.material) {
             const bm = child.material.clone();
-            bm.emissive = new THREE.Color(0xffdcb0);
-            bm.emissiveIntensity = 1.85;
+            bm.emissive = new THREE.Color(0xffc98c);
+            bm.emissiveIntensity = 1.45;
             child.material = bm;
           }
         } else if (child.isMesh && /sphere020|bulb|ceramic/i.test(child.name)) {
@@ -904,7 +1290,6 @@ function initStudio3D() {
           );
       }
 
-      // Soft Contact Shadow under Lamp Base
       addContactShadow(
         scene,
         lampFinalCenter.x - lampFinalSize.x * 0.12,
@@ -912,79 +1297,63 @@ function initStudio3D() {
         lampFinalCenter.z,
         Math.max(0.28, lampFinalSize.x * 0.58),
         Math.max(0.28, lampFinalSize.z * 0.58),
-        0.52
+        0.48
       );
 
-      // Compute MacBook keyboard & trackpad center target (sloping right-forward from bulb to C-surface/desk junction)
+      // Localized warm accent SpotLight (contrasts gently with cool #e6f7f5 overhead beam without stealing focus)
       const lampTargetPos = new THREE.Vector3(
-        state.macCenter.x + state.macSize.x * 0.08,
+        state.macCenter.x - state.macSize.x * 0.08,
         deskTopY + 0.012,
         macFinalBox.max.z - state.macSize.z * 0.28
       );
-
-      // Nudge SpotLight slightly forward from bulb center into the emitting mouth of the shade
       const bulbToTargetDir = new THREE.Vector3().subVectors(lampTargetPos, bulbWorldPos).normalize();
       const spotOrigin = bulbWorldPos.clone().addScaledVector(bulbToTargetDir, 0.032);
 
-      // Physically tuned neutral-warm SpotLight (penumbra 0.88, decay 2, clean #fff8ee, soft shadow casting)
-      const lampSpot = new THREE.SpotLight(0xfff8ee, 0.0, 6.5, Math.PI / 3.6, 0.88, 2);
+      const lampSpot = new THREE.SpotLight(0xffcf96, 0.0, 3.4, Math.PI / 3.8, 0.88, 2);
       lampSpot.position.copy(spotOrigin);
       lampSpot.target.position.copy(lampTargetPos);
-      lampSpot.castShadow = true;
-      lampSpot.shadow.mapSize.set(1024, 1024);
-      lampSpot.shadow.camera.near = 0.08;
-      lampSpot.shadow.camera.far = 6.0;
-      lampSpot.shadow.bias = -0.0004;
-      lampSpot.shadow.normalBias = 0.015;
-      lampSpot.shadow.radius = 4;
+      lampSpot.castShadow = false; // Single primary overhead shadow map keeps mobile 60fps clean!
       scene.add(lampSpot);
       scene.add(lampSpot.target);
       state.lampSpot = lampSpot;
 
-      // Responsive Hero Camera Framing based on viewport aspect (Desktop / Tablet / Mobile Portrait)
+      // --- E. Strictly Centered Symmetrical Wide Low-Angle Camera Framing ---
       function applyResponsiveFraming(snapCamera) {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-        let fov = 36;
-        let distScale = 1.0;
-        let elev = 0.24;
-        let targetXOff = -0.10;
-        let horizOff = -0.24;
+        let fov = 45;
+        let camY = deskTopY + 0.54;    // Slightly low eye-level perspective (~1.29m) showing carpet pool & ceiling panel!
+        let targetY = deskTopY + 0.58; // Vertical midpoint linking carpet -> desk/MacBook -> God-Ray -> ceiling panel!
+        let camDist = 4.78;
 
         if (aspect < 1.0) {
-          // Mobile portrait: widen FOV (56°), center target & pull back further so MacBook + lamp never clip on right!
+          // Mobile portrait: widen FOV & pull Z back dynamically so BOTH top ceiling light panel AND full desk + carpet fit!
           fov = 56;
-          distScale = clamp(1.75 * (0.74 / Math.max(0.36, aspect)), 1.85, 2.85);
-          elev = 0.32;
-          targetXOff = -0.06;
-          horizOff = -0.10;
-        } else if (aspect < 1.5) {
+          const tanHalfV = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
+          const tanHalfH = tanHalfV * Math.max(0.36, aspect);
+          const distForWidth = 1.50 / tanHalfH;
+          const distForHeight = 2.05 / tanHalfV;
+          camDist = clamp(Math.max(distForWidth, distForHeight), 4.9, 7.2);
+          camY = deskTopY + 0.56;
+          targetY = deskTopY + 0.66;
+        } else if (aspect < 1.45) {
           // Narrow desktop / tablet landscape
-          fov = 42;
-          distScale = 1.24;
-          elev = 0.26;
-          targetXOff = -0.12;
-          horizOff = -0.20;
+          fov = 48;
+          camDist = 5.05;
+          camY = deskTopY + 0.54;
+          targetY = deskTopY + 0.60;
         }
 
         camera.fov = fov;
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
 
-        HERO_TARGET.set(state.macCenter.x + targetXOff, state.macCenter.y + 0.02, state.macCenter.z);
-        const dist = Math.max(1.55, state.macSize.x * 2.55) * distScale;
-        HERO_CAM_POS.set(
-          HERO_TARGET.x + dist * horizOff,
-          HERO_TARGET.y + dist * elev,
-          HERO_TARGET.z + dist * 0.94
-        );
-        INTRO_CAM_POS.set(
-          HERO_TARGET.x + dist * (horizOff - 0.16),
-          HERO_TARGET.y + dist * (elev + 0.12),
-          HERO_TARGET.z + dist * 1.32
-        );
+        // Strictly X = 0.0 symmetry: ceiling panel -> volumetric shaft -> MacBook screen -> floor pool!
+        HERO_TARGET.set(0.0, targetY, axisZ);
+        HERO_CAM_POS.set(0.0, camY, axisZ + camDist);
+        INTRO_CAM_POS.set(0.0, camY + 0.10, axisZ + camDist * 1.24);
 
         controls.minDistance = state.macSize.x * 0.72;
-        controls.maxDistance = deskWidth * 3.2;
+        controls.maxDistance = 10.5;
         if (snapCamera) {
           camera.position.copy(HERO_CAM_POS);
           controls.target.copy(HERO_TARGET);
@@ -999,12 +1368,12 @@ function initStudio3D() {
       controls.target.copy(HERO_TARGET);
       controls.update();
 
-      // Pre-warm shaders & upload GPU textures silently while canvas is still opacity: 0 (eliminates first-frame pop!)
+      // Pre-warm shaders (including volumetric GLSL God-Ray) while canvas is still opacity: 0
       renderer.render(scene, camera);
 
       state.ready = true;
       state.fadeInDone = false;
-      state.animStartTime = 0; // Anchored cleanly to first post-prewarm RAF `now` timestamp!
+      state.animStartTime = 0;
       updateLoadProgress(100);
       assetsLoadFinished = true;
       window.clearTimeout(slowLoadTimer);
@@ -1022,7 +1391,7 @@ function initStudio3D() {
       controls.enabled = true;
     });
 
-  /* ---------- Exact Mathematical Screen-Fill Dive-In Pose (True Triangle Normal — Zero Trapezoid Skew!) ---------- */
+  /* ---------- Exact Mathematical Screen-Fill Dive-In Pose ---------- */
   function getScreenDivePose() {
     if (!state.screenMesh) {
       return {
@@ -1037,7 +1406,6 @@ function initStudio3D() {
     const posAttr = geo.attributes.position;
     const matW = state.screenMesh.matrixWorld;
 
-    // 1. Compute TRUE geometric face normal directly from world-space vertices (macbook.glb screen is tilted inside local space!)
     const nAvg = new THREE.Vector3();
     const normAttr = geo.attributes.normal;
     if (normAttr && normAttr.count > 0) {
@@ -1056,7 +1424,6 @@ function initStudio3D() {
       nAvg.subVectors(v1, v0).cross(new THREE.Vector3().subVectors(v2, v0)).normalize();
     }
 
-    // 2. Compute true world centroid of the screen mesh
     const center = new THREE.Vector3();
     const tmpV = new THREE.Vector3();
     for (let i = 0; i < posAttr.count; i++) {
@@ -1065,21 +1432,16 @@ function initStudio3D() {
     }
     center.divideScalar(Math.max(1, posAttr.count));
 
-    // Ensure normal strictly points outward toward front camera side
     const toFront = new THREE.Vector3(0, 0, 1);
-    const worldQuat = new THREE.Quaternion();
-    state.screenMesh.getWorldQuaternion(worldQuat);
     const toCam = camera.position.clone().sub(center);
     if (nAvg.lengthSq() < 0.01) nAvg.copy(toFront);
     if (nAvg.dot(toCam) < 0) nAvg.negate();
     nAvg.normalize();
 
-    // 3. Build exact orthonormal screen basis (right, up, normal) aligned to MacBook's horizontal top edge!
     const worldUpRef = new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3().crossVectors(worldUpRef, nAvg).normalize();
     const up = new THREE.Vector3().crossVectors(nAvg, right).normalize();
 
-    // 4. Project every vertex onto (right, up) to get the EXACT true tilted screen width & height (NOT padded AABB!)
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (let i = 0; i < posAttr.count; i++) {
       tmpV.fromBufferAttribute(posAttr, i).applyMatrix4(matW).sub(center);
@@ -1094,7 +1456,6 @@ function initStudio3D() {
     const screenWidth = Math.max(0.01, maxX - minX);
     const screenHeight = Math.max(0.01, maxY - minY);
     const screenAspect = screenWidth / screenHeight;
-    // Re-center precisely on the projected rectangle midpoint
     center.addScaledVector(right, (minX + maxX) * 0.5);
     center.addScaledVector(up, (minY + maxY) * 0.5);
 
@@ -1103,8 +1464,6 @@ function initStudio3D() {
     const tanHalf = Math.tan(fovRad * 0.5);
     const distV = (screenHeight * 0.5) / tanHalf;
     const distH = (screenWidth * 0.5) / (tanHalf * Math.max(0.4, aspect));
-    // Exact 100% viewport fill (Math.min) so BOTH height & width cover the window with zero black/bezel bars
-    // and top/bottom navbar rows align symmetrically with the real 100vh HTML #coverHero!
     const distance = Math.min(distV, distH);
 
     return {
@@ -1113,6 +1472,38 @@ function initStudio3D() {
       up,
       screenAspect,
     };
+  }
+
+  function setVolumetricProgress(lightFactor, timeSec) {
+    if (!state.arch) return;
+    const f = clamp(lightFactor, 0, 1);
+    // Crisp cyan-white emissive ceiling LED panel (#e6f7f5)
+    state.arch.diffuserMat.color.setRGB(0.90 * f, 0.97 * f, 0.96 * f);
+    state.arch.haloMat.opacity = f;
+    for (const beam of state.arch.beams) {
+      beam.material.uniforms.uOpacity.value = beam.userData.baseOpacity * f;
+      if (typeof timeSec === "number") {
+        beam.material.uniforms.uTime.value = timeSec;
+      }
+    }
+    if (state.arch.moteMat) {
+      state.arch.moteMat.opacity = 0.46 * f;
+      if (typeof timeSec === "number" && state.arch.motes) {
+        const posAttr = state.arch.motes.geometry.attributes.position;
+        const arr = posAttr.array;
+        const seeds = state.arch.moteSeeds;
+        const bh = state.arch.beamHeight;
+        for (let i = 0; i < seeds.length; i += 3) {
+          const phase = seeds[i];
+          const spd = seeds[i + 1];
+          const baseY = seeds[i + 2];
+          let y = baseY + Math.sin(timeSec * spd + phase) * 0.09;
+          y = clamp(y, 0.12, bh - 0.12);
+          arr[i + 1] = y;
+        }
+        posAttr.needsUpdate = true;
+      }
+    }
   }
 
   /* ---------- Double-Click Synchronized RAF Portal Enter & Exit ---------- */
@@ -1127,11 +1518,9 @@ function initStudio3D() {
       enterWebsiteImmediately();
       return;
     }
-    // Immediately disable OrbitControls & stop damping momentum
     controls.enabled = false;
     window.scrollTo(0, 0);
 
-    // Ensure canvas fade-in completes cleanly if double-clicked very early
     canvas.style.opacity = "1";
     canvas.style.transform = "scale(1) translateZ(0)";
     overlay.style.opacity = "1";
@@ -1139,6 +1528,7 @@ function initStudio3D() {
     ambientLight.intensity = AMBIENT_TARGET;
     rimLight.intensity = RIM_TARGET;
     frontFill.intensity = FILL_TARGET;
+    if (state.overheadSpot) state.overheadSpot.intensity = OVERHEAD_TARGET;
     if (state.lampSpot) state.lampSpot.intensity = LAMP_TARGET;
 
     state.savedPos.copy(camera.position);
@@ -1146,7 +1536,6 @@ function initStudio3D() {
     state.savedUp.copy(camera.up);
     state.enterScreenStartScalar = state.screenMat ? state.screenMat.color.r : 1;
 
-    // If user double-clicked mid-opening, measure the TRUE open-lid dive pose once, then animate lid open smoothly during push!
     if (state.lidPivot) {
       state.enterLidStartRotX = state.lidPivot.rotation.x;
       state.lidPivot.rotation.x = 0;
@@ -1159,7 +1548,6 @@ function initStudio3D() {
       state.enterDivePose = getScreenDivePose();
     }
 
-    // Prepare HTML layer hidden at EXACT 1:1 scale (transform: none) behind overlay so zero snap occurs on swap!
     if (mainEl) {
       mainEl.style.opacity = "0";
       mainEl.style.transform = "none";
@@ -1174,7 +1562,7 @@ function initStudio3D() {
     document.body.classList.add("is-portfolio-revealing");
 
     state.mode = "entering";
-    state.transStartTime = 0; // Anchored to first RAF `now` timestamp for zero frame-1 jump!
+    state.transStartTime = 0;
     state.crossfadeTriggered = false;
   }
 
@@ -1189,12 +1577,12 @@ function initStudio3D() {
     }
     controls.enabled = false;
 
-    // Ensure 3D screen color matches HTML cover 1:1 (zero flash/glare)
     if (state.screenMat) {
       state.screenMat.color.setRGB(1, 1, 1);
     }
+    // Keep God-Ray at 0 right at the screen glass so the 0ms reverse swap has zero additive tint!
+    setVolumetricProgress(0);
 
-    // Align 3D camera EXACTLY to screen portal pose (zero jump!)
     const dive = getScreenDivePose();
     state.exitStartPos.copy(dive.pos);
     state.exitStartTarget.copy(dive.target);
@@ -1204,7 +1592,6 @@ function initStudio3D() {
     camera.up.copy(dive.up);
     camera.lookAt(dive.target);
 
-    // Pre-render this exact full-screen portal frame BEFORE revealing overlay (true 0ms hard swap, zero dark frame!)
     renderer.render(scene, camera);
 
     overlay.hidden = false;
@@ -1217,7 +1604,7 @@ function initStudio3D() {
     document.body.classList.remove("is-portfolio-revealing");
 
     state.mode = "exiting";
-    state.transStartTime = 0; // Anchored to first RAF `now`
+    state.transStartTime = 0;
     state.crossfadeTriggered = false;
   }
 
@@ -1227,8 +1614,6 @@ function initStudio3D() {
   });
   if (enterBtn) enterBtn.addEventListener("click", triggerEnterWebsite);
 
-  // Immediately hand camera control to the user on their very first left-click drag or wheel scroll
-  // (capture phase guarantees OrbitControls sees enabled=true on that exact same click — zero dead drag!)
   function unlockControlsOnUserInput() {
     if (!state.ready || state.mode !== "studio" || state.introCompleted) return;
     if (!controls.enabled || !state.userTookControl) {
@@ -1257,6 +1642,9 @@ function initStudio3D() {
       if (state.openAction) {
         state.openAction.reset().play();
       }
+      setVolumetricProgress(0, 0);
+      if (state.overheadSpot) state.overheadSpot.intensity = 0;
+      if (state.lampSpot) state.lampSpot.intensity = 0;
       state.introCompleted = false;
       state.fadeInDone = false;
       state.animStartTime = 0;
@@ -1297,21 +1685,24 @@ function initStudio3D() {
     { passive: true }
   );
 
-  /* ---------- Render Loop (0ms Frame-Exact Hard Swap — Zero Dark Dip, Zero Ghosting!) ---------- */
-  const FADE_IN_DUR_S = 8.00;  // Smooth 8.0s serene emergence out of pure #0a0c10
-  const ENTER_PUSH_MS = 850;   // Focused clean push while HTML stays 100% hidden
-  const EXIT_PULLBACK_MS = 800; // Smooth 0.8s easeOutCubic pullback from exact screen pose
+  /* ---------- Render Loop ---------- */
+  const FADE_IN_DUR_S = 6.20;
+  const ENTER_PUSH_MS = 850;
+  const EXIT_PULLBACK_MS = 800;
 
   function animate(now) {
     requestAnimationFrame(animate);
     if (state.mode === "website") return;
 
+    const nowSec = now * 0.001;
+
     if (state.ready && state.mode === "studio" && !state.introCompleted) {
       if (state.animStartTime === 0) state.animStartTime = now;
       const elapsedS = Math.max(0, (now - state.animStartTime) / 1000);
 
-      // 1. Slow 5.0s cinematic fade-in from pure #0a0c10 (zero harsh pop-in!)
+      // 1. Atmospheric emergence from pure #03090a void + overhead light panel & God-Ray ignition
       const fadeT = easeOutCubic(clamp(elapsedS / FADE_IN_DUR_S, 0, 1));
+      const overheadT = easeOutCubic(clamp(elapsedS / 3.8, 0, 1));
       if (!state.fadeInDone) {
         canvas.style.opacity = fadeT.toFixed(4);
         canvas.style.transform = `scale(${(1.025 - 0.025 * fadeT).toFixed(4)}) translateZ(0)`;
@@ -1325,8 +1716,12 @@ function initStudio3D() {
           canvas.style.transform = "scale(1) translateZ(0)";
         }
       }
+      if (state.overheadSpot) {
+        state.overheadSpot.intensity = OVERHEAD_TARGET * overheadT;
+      }
+      setVolumetricProgress(overheadT, nowSec);
 
-      // 2. Slow cinematic camera dolly-in & lid opening (0.5s pause -> 4.0s easeOutCubic)
+      // 2. Symmetrical straight-axis camera dolly-in & MacBook lid opening
       const t = clamp((elapsedS - INTRO_PAUSE_S) / INTRO_DUR_S, 0, 1);
       const ep = easeInOutCubic(t);
       const lidEase = easeOutCubic(t);
@@ -1342,16 +1737,15 @@ function initStudio3D() {
         controls.target.copy(HERO_TARGET);
       }
 
-      // 3. Smooth fade-in of MacBook screen from pure black -> exact 1:1 cover once lid passes ~20% open
+      // 3. MacBook Retina screen & warm accent desk lamp wake-up
       const wakeT = lidEase < 0.2 ? 0.0 : easeOutCubic(clamp((lidEase - 0.2) / 0.8, 0, 1));
       if (state.screenMat) {
         state.screenMat.color.setScalar(wakeT);
       }
       if (state.lampSpot) {
-        state.lampSpot.intensity = easeOutCubic(clamp(elapsedS / 6.8, 0, 1)) * LAMP_TARGET;
+        state.lampSpot.intensity = easeOutCubic(clamp((elapsedS - 0.6) / 4.8, 0, 1)) * LAMP_TARGET;
       }
 
-      // Unlock OrbitControls right when camera & lid finish (4.5s), don't leave a 3.5s dead zone waiting for fadeInDone (8.0s)!
       if (t >= 1 && !controls.enabled) {
         controls.enabled = true;
       }
@@ -1364,11 +1758,9 @@ function initStudio3D() {
       if (state.transStartTime === 0) state.transStartTime = now;
       const elapsedMs = Math.max(0, now - state.transStartTime);
       const p = clamp(elapsedMs / ENTER_PUSH_MS, 0, 1);
-      // Mirror curve of exit's easeOutCubic: accelerates smoothly into the glass so the 0ms swap feels effortless!
       const ep = easeInCubic(p);
       const dive = state.enterDivePose;
 
-      // Keep HTML strictly hidden (opacity: 0) & 3D 100% solid throughout the entire push
       if (dive) {
         camera.position.lerpVectors(state.savedPos, dive.pos, ep);
         controls.target.lerpVectors(state.savedTarget, dive.target, ep);
@@ -1382,6 +1774,8 @@ function initStudio3D() {
         const s = state.enterScreenStartScalar + (1 - state.enterScreenStartScalar) * ep;
         state.screenMat.color.setScalar(s);
       }
+      // Fade out volumetric mist during final half of screen dive so 0ms swap matches HTML cover 1:1
+      setVolumetricProgress(1 - clamp((p - 0.35) / 0.60, 0, 1), nowSec);
 
       if (p < 1) {
         overlay.style.opacity = "1";
@@ -1390,7 +1784,6 @@ function initStudio3D() {
         if (mainEl) mainEl.style.opacity = "0";
         if (navEl) navEl.style.opacity = "0";
       } else {
-        // EXACT p === 1.0 FRAME: Instant 0ms hard swap — zero dark dip, zero ghosting!
         state.mode = "website";
         state.introCompleted = true;
         if (state.lidPivot) state.lidPivot.rotation.x = 0;
@@ -1403,7 +1796,6 @@ function initStudio3D() {
         return;
       }
     } else if (state.mode === "exiting") {
-      // 0ms reverse hard swap already happened in triggerExitToStudio(); smoothly pull back over 0.8s easeOutCubic!
       if (state.transStartTime === 0) state.transStartTime = now;
       const elapsedMs = Math.max(0, now - state.transStartTime);
       const pullT = clamp(elapsedMs / EXIT_PULLBACK_MS, 0, 1);
@@ -1418,6 +1810,7 @@ function initStudio3D() {
       controls.target.lerpVectors(state.exitStartTarget, HERO_TARGET, ep);
       camera.up.lerpVectors(state.savedUp, worldUp, ep).normalize();
       camera.lookAt(controls.target);
+      setVolumetricProgress(ep, nowSec);
 
       if (pullT >= 1) {
         state.mode = "studio";
@@ -1428,8 +1821,11 @@ function initStudio3D() {
         canvas.style.transform = "scale(1) translateZ(0)";
         controls.enabled = true;
       }
-    } else if (controls.enabled) {
-      controls.update();
+    } else {
+      setVolumetricProgress(1, nowSec);
+      if (controls.enabled) {
+        controls.update();
+      }
     }
 
     renderer.render(scene, camera);
